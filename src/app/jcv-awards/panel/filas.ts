@@ -1,0 +1,36 @@
+// Arma la tabla de participación: quién votó, quién falta y a quién revisar. Nunca qué votó cada uno.
+import type { Integrante, Voto } from "@/lib/jcv/datos";
+import { ultimos4 } from "@/lib/jcv/telefono";
+import { hora } from "@/lib/jcv/fechas";
+import type { Fila } from "./Panel";
+
+export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
+  const ahora = Date.now();
+
+  const vigente = new Map(votos.filter((v) => !v.anulado).map((v) => [v.integranteId, v]));
+  const anulado = new Set(votos.filter((v) => v.anulado).map((v) => v.integranteId));
+  const nombre = new Map(integrantes.map((i) => [i.id, i.nombre]));
+
+  // Para revisar: un mismo navegador/celular votó por más de un nombre.
+  const porDispositivo = new Map<string, string[]>();
+  for (const v of vigente.values()) porDispositivo.set(v.dispositivo, [...(porDispositivo.get(v.dispositivo) ?? []), v.integranteId]);
+
+  return integrantes.map((i) => {
+    const v = vigente.get(i.id);
+    const otros = v ? (porDispositivo.get(v.dispositivo) ?? []).filter((x) => x !== i.id).map((x) => nombre.get(x) ?? "?") : [];
+    const bloqueado = !!i.bloqueadoHasta && Date.parse(i.bloqueadoHasta) > ahora;
+    return {
+      id: i.id,
+      nombre: i.nombre,
+      digitos: ultimos4(i.celular),
+      origen: i.origen,
+      estado: v ? "voto" : anulado.has(i.id) ? "anulado" : "falta",
+      hora: v ? hora(v.hora) : null,
+      revisar: otros.length ? `Mismo celular que ${otros.join(", ")}` : null,
+      bloqueado: bloqueado ? Math.ceil((Date.parse(i.bloqueadoHasta!) - ahora) / 60_000) : null,
+    };
+  });
+}
+
+/** ¿Ya llegó esta fecha (AAAA-MM-DD)? */
+export const pasoLaFecha = (fecha: string) => new Date().toISOString().slice(0, 10) >= fecha;

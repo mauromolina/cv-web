@@ -1,0 +1,1 @@
+Fotos de los nominados (JPG). Ver src/app/jcv-awards/LEEME.md.

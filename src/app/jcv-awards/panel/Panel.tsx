@@ -1,0 +1,687 @@
+"use client";
+// JCV Awards · panel de organizadores (tema Claro): Participación, Integrantes y Resultados.
+import { useEffect, useMemo, useState, useTransition } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { Alerta, Buscar, Candado, Copiar, Ojo, Pantalla, WhatsApp } from "@/components/jcv/Iconos";
+import {
+  agregarPersona,
+  anularVoto,
+  borrarLista,
+  cambiarPorcentaje,
+  cambiarVotacion,
+  desbloquear,
+  importarLista,
+  linkParaMandar,
+  numerosCompletos,
+  quitarPersona,
+  salirPanel,
+  verResultados,
+  type ResultadoTerna,
+} from "./acciones";
+
+export type Fila = {
+  id: string;
+  nombre: string;
+  digitos: string;
+  origen: "grupo" | "agregado";
+  estado: "voto" | "falta" | "anulado";
+  hora: string | null;
+  revisar: string | null;
+  bloqueado: number | null;
+};
+
+type Props = {
+  filas: Fila[];
+  abierta: boolean;
+  mostrarPorcentaje: boolean;
+  resultadosVistos: { veces: number; ultima: string } | null;
+  cierre: string;
+  link: string;
+  datosDePrueba: boolean;
+  hayQueBorrar: boolean;
+  fechaBorrado: string;
+};
+
+type Pestana = "part" | "int" | "res";
+const ESTADO = { voto: "Votó", falta: "Falta", anulado: "Anulado" } as const;
+
+const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+async function copiar(texto: string) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function Panel(props: Props) {
+  const router = useRouter();
+  const [pestana, setPestana] = useState<Pestana>("part");
+  const [ocupado, iniciar] = useTransition();
+
+  // La participación se actualiza sola cada 30 segundos.
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 30_000);
+    return () => clearInterval(t);
+  }, [router]);
+
+  const votaron = props.filas.filter((f) => f.estado === "voto").length;
+  const total = props.filas.length;
+
+  return (
+    <div style={{ padding: 8 }}>
+      <header
+        style={{ position: "sticky", top: 8, zIndex: 10, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 8px 8px 16px", borderRadius: 16, background: "var(--material)", backdropFilter: "blur(20px) saturate(180%)", WebkitBackdropFilter: "blur(20px) saturate(180%)", boxShadow: "var(--shadow-float)" }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Image src="/landing/jcv-logo.png" alt="" width={32} height={32} style={{ filter: "invert(1)" }} />
+          <span style={{ font: "700 17px/1 var(--display)", letterSpacing: "-0.02em" }}>JCV Awards · Panel</span>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <span className="chip">
+            <span className={`dot ${props.abierta ? "dot--vivo" : "dot--gris"}`} />
+            {props.abierta ? "Votación abierta" : "Votación cerrada"}
+          </span>
+          <button
+            className="btn btn--ghost"
+            disabled={ocupado}
+            onClick={() => {
+              const msg = props.abierta ? "¿Cerrar la votación? Nadie más va a poder votar (la podés volver a abrir)." : "¿Abrir la votación de nuevo?";
+              if (confirm(msg)) iniciar(() => cambiarVotacion(!props.abierta));
+            }}
+          >
+            {props.abierta ? "Cerrar votación" : "Abrir votación"}
+          </button>
+          <a className="btn" href="/jcv-awards/revelacion" target="_blank" rel="noreferrer">
+            <Pantalla />
+            Abrir revelación
+          </a>
+          <button className="btn btn--link apagado" style={{ padding: "0 8px" }} onClick={() => iniciar(() => salirPanel())}>
+            Salir
+          </button>
+        </div>
+      </header>
+
+      <main style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 16px 48px", display: "flex", flexDirection: "column", gap: 28 }}>
+        {props.datosDePrueba && (
+          <p className="ok" style={{ background: "#fff4d6", color: "#5c4400" }}>
+            <Alerta />
+            Estás viendo datos de prueba (no hay base de datos conectada). Nada de esto es real.
+          </p>
+        )}
+        {props.hayQueBorrar && (
+          <p className="aviso">
+            <Alerta />
+            Ya pasaron 7 días de la ceremonia: borrá la lista de integrantes (pestaña Integrantes, abajo de todo).
+          </p>
+        )}
+
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <h1 className="t-1" style={{ fontSize: "clamp(36px, 6vw, 48px)" }}>
+              Así va la votación<span className="pt">.</span>
+            </h1>
+            <p className="small muted">Cierra el {props.cierre}. Ves quién votó, nunca qué votó cada uno.</p>
+          </div>
+          <div className="chips" role="group" aria-label="Vista">
+            {(
+              [
+                ["part", "Participación"],
+                ["int", "Integrantes"],
+                ["res", "Resultados"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} className="chip" aria-pressed={pestana === id} onClick={() => setPestana(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {pestana === "part" && <Participacion {...props} votaron={votaron} total={total} ocupado={ocupado} iniciar={iniciar} />}
+        {pestana === "int" && <Integrantes {...props} />}
+        {pestana === "res" && <Resultados {...props} />}
+      </main>
+    </div>
+  );
+}
+
+/* ---------------- Participación ---------------- */
+
+type Filtro = "todos" | "votaron" | "faltan" | "revisar";
+
+function Participacion({ filas, votaron, total, link, ocupado, iniciar }: Props & { votaron: number; total: number; ocupado: boolean; iniciar: (fn: () => Promise<void>) => void }) {
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [busca, setBusca] = useState("");
+  const [copiado, setCopiado] = useState<string | null>(null);
+
+  const faltan = total - votaron;
+  const revisar = filas.filter((f) => f.revisar).length;
+  const bloqueados = filas.filter((f) => f.bloqueado).length;
+  const recordatorio = `Faltan ${faltan} para votar en los JCV Awards. Entrá, elegí tu nombre y poné los últimos 4 números de tu celu: ${link}`;
+
+  const visibles = useMemo(() => {
+    let r = filas;
+    if (filtro === "votaron") r = r.filter((f) => f.estado === "voto");
+    if (filtro === "faltan") r = r.filter((f) => f.estado !== "voto");
+    if (filtro === "revisar") r = r.filter((f) => f.revisar || f.bloqueado);
+    const q = sinTildes(busca.trim());
+    if (q) r = r.filter((f) => sinTildes(f.nombre).includes(q) || f.digitos.includes(q));
+    return r;
+  }, [filas, filtro, busca]);
+
+  const avisar = async (que: string, texto: string) => {
+    if (await copiar(texto)) {
+      setCopiado(que);
+      setTimeout(() => setCopiado(null), 2000);
+    }
+  };
+
+  return (
+    <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        <Tarjeta titulo="Votaron">
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+            <span className="num" style={{ fontSize: 56 }}>
+              {votaron}
+            </span>
+            <span className="small muted">de {total}</span>
+          </div>
+          <div className="barra">
+            <span style={{ width: `${total ? (votaron / total) * 100 : 0}%` }} />
+          </div>
+        </Tarjeta>
+        <Tarjeta titulo="Faltan">
+          <span className="num" style={{ fontSize: 56 }}>
+            {faltan}
+          </span>
+          <span className="small muted">Mandales el recordatorio</span>
+        </Tarjeta>
+        <Tarjeta titulo="Para revisar">
+          <span className="num" style={{ fontSize: 56, color: revisar ? "var(--accent-ink)" : undefined }}>
+            {revisar}
+          </span>
+          <span className="small muted">Un celular votó por varios nombres</span>
+        </Tarjeta>
+        <Tarjeta titulo="Nombres bloqueados">
+          <span className="num" style={{ fontSize: 56 }}>
+            {bloqueados}
+          </span>
+          <span className="small muted">5 intentos fallidos, se libera en 15 min</span>
+        </Tarjeta>
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+        <section className="card" style={{ flex: "999 1 560px", minWidth: 0, padding: "8px 0 0" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 16px" }}>
+            <div className="chips" role="group" aria-label="Filtrar">
+              {(
+                [
+                  ["todos", "Todos"],
+                  ["votaron", "Votaron"],
+                  ["faltan", "Faltan"],
+                  ["revisar", "Para revisar"],
+                ] as const
+              ).map(([id, label]) => (
+                <button key={id} className="chip" aria-pressed={filtro === id} onClick={() => setFiltro(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <Buscador valor={busca} onCambio={setBusca} />
+          </div>
+          <div style={{ overflowX: "auto" }}>
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th>Integrante</th>
+                  <th>Celular</th>
+                  <th>Estado</th>
+                  <th>Hora</th>
+                  <th>Para revisar</th>
+                  <th>
+                    <span className="sr">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((f) => (
+                  <tr key={f.id}>
+                    <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{f.nombre}</td>
+                    <td className="muted tabular" style={{ whiteSpace: "nowrap" }}>
+                      •••• {f.digitos}
+                    </td>
+                    <td>
+                      <Estado estado={f.estado} />
+                    </td>
+                    <td className="muted tabular">{f.hora ?? "—"}</td>
+                    <td>
+                      {f.revisar && (
+                        <span className="alerta">
+                          <Alerta style={{ width: 16, height: 16 }} />
+                          {f.revisar}
+                        </span>
+                      )}
+                      {f.bloqueado && (
+                        <span className="alerta" style={{ color: "var(--peligro)" }}>
+                          <Candado style={{ width: 16, height: 16 }} />
+                          Bloqueado {f.bloqueado} min
+                        </span>
+                      )}
+                    </td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      {f.bloqueado && (
+                        <button className="btn btn--link" style={{ fontSize: 14, marginRight: 14 }} disabled={ocupado} onClick={() => iniciar(() => desbloquear(f.id))}>
+                          Desbloquear
+                        </button>
+                      )}
+                      {f.estado === "voto" && (
+                        <button
+                          className="btn btn--link"
+                          style={{ fontSize: 14 }}
+                          disabled={ocupado}
+                          onClick={() => {
+                            if (confirm(`¿Anular el voto de ${f.nombre}? Sus votos dejan de contar y puede votar de nuevo.`)) iniciar(() => anularVoto(f.id));
+                          }}
+                        >
+                          Anular voto
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {visibles.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 32 }}>
+                      No hay nadie con ese filtro.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+            <span className="t-3">Link para el grupo</span>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 48, padding: "0 6px 0 14px", borderRadius: 12, background: "var(--surface-sunken)" }}>
+              <span style={{ fontWeight: 600, fontSize: 15 }}>{link}</span>
+              <button className="btn btn--ghost btn--icono" aria-label="Copiar link" style={{ minHeight: 36 }} onClick={() => avisar("link", `https://${link}`)}>
+                <Copiar />
+              </button>
+            </div>
+            {copiado === "link" && <span className="cap muted">Link copiado.</span>}
+          </div>
+          <div className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+            <span className="t-3">Recordatorio</span>
+            <p className="small" style={{ padding: 14, borderRadius: 12, background: "var(--surface-sunken)" }}>
+              {recordatorio}
+            </p>
+            <button className="btn" style={{ width: "100%" }} onClick={() => avisar("rec", recordatorio)}>
+              {copiado === "rec" ? "¡Copiado!" : "Copiar mensaje"}
+            </button>
+            <button
+              className="btn btn--ghost"
+              style={{ width: "100%" }}
+              onClick={() =>
+                avisar(
+                  "faltan",
+                  filas
+                    .filter((f) => f.estado !== "voto")
+                    .map((f) => f.nombre)
+                    .join("\n"),
+                )
+              }
+            >
+              {copiado === "faltan" ? "¡Copiado!" : "Copiar nombres de los que faltan"}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function Tarjeta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
+      <span className="cap muted">{titulo}</span>
+      {children}
+    </div>
+  );
+}
+
+function Estado({ estado }: { estado: Fila["estado"] }) {
+  return (
+    <span className="estado">
+      <span className={`dot ${estado === "voto" ? "" : "dot--gris"}`} />
+      {ESTADO[estado]}
+    </span>
+  );
+}
+
+function Buscador({ valor, onCambio }: { valor: string; onCambio: (v: string) => void }) {
+  return (
+    <label style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: "0 14px", borderRadius: 12, background: "var(--surface-sunken)", minWidth: 220 }}>
+      <Buscar style={{ color: "var(--ink-muted)" }} />
+      <input
+        placeholder="Buscar integrante"
+        aria-label="Buscar integrante"
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+        style={{ border: 0, background: "none", font: "500 15px var(--text)", color: "var(--ink)", outline: "none", width: "100%" }}
+      />
+    </label>
+  );
+}
+
+/* ---------------- Integrantes ---------------- */
+
+function Integrantes({ filas, fechaBorrado }: Props) {
+  const [numeros, setNumeros] = useState<Record<string, string> | null>(null);
+  const [busca, setBusca] = useState("");
+  const [nuevoNombre, setNuevoNombre] = useState("");
+  const [nuevoCel, setNuevoCel] = useState("");
+  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [pegar, setPegar] = useState(false);
+  const [lista, setLista] = useState("");
+  const [importado, setImportado] = useState<{ agregados: number; repetidos: number; raros: string[] } | null>(null);
+  const [confirmar, setConfirmar] = useState("");
+  const [borrado, setBorrado] = useState<{ ok: boolean; mensaje: string } | null>(null);
+  const [ocupado, iniciar] = useTransition();
+
+  const agregados = filas.filter((f) => f.origen === "agregado").length;
+  const visibles = useMemo(() => {
+    const q = sinTildes(busca.trim());
+    return q ? filas.filter((f) => sinTildes(f.nombre).includes(q) || f.digitos.includes(q)) : filas;
+  }, [filas, busca]);
+
+  const mandar = (id: string) => {
+    // Se abre la pestaña ya (si no, el navegador la bloquea) y después se le pone el link.
+    const ventana = window.open("about:blank", "_blank");
+    iniciar(async () => {
+      const url = await linkParaMandar(id);
+      if (!url) return void ventana?.close();
+      if (ventana) ventana.location.href = url;
+      else window.location.href = url;
+    });
+  };
+
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+      <section className="card" style={{ flex: "999 1 560px", minWidth: 0, padding: "8px 0 0" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 16px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="t-3">Quiénes pueden votar</span>
+            <span className="cap muted">
+              {filas.length} personas · {agregados} {agregados === 1 ? "agregada" : "agregadas"} a mano
+            </span>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <Buscador valor={busca} onCambio={setBusca} />
+            <button
+              className="chip"
+              aria-pressed={!!numeros}
+              disabled={ocupado}
+              onClick={() => (numeros ? setNumeros(null) : iniciar(async () => setNumeros(await numerosCompletos())))}
+            >
+              <Ojo style={{ width: 16, height: 16 }} />
+              {numeros ? "Ocultar números" : "Mostrar números"}
+            </button>
+            <button className="btn btn--ghost" style={{ fontSize: 15 }} onClick={() => setPegar((p) => !p)}>
+              Pegar lista del grupo
+            </button>
+          </div>
+        </div>
+
+        {pegar && (
+          <form
+            style={{ padding: "4px 16px 16px", display: "flex", flexDirection: "column", gap: 10 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              iniciar(async () => {
+                const r = await importarLista(lista);
+                setImportado(r);
+                if (r.raros.length === 0) setLista("");
+              });
+            }}
+          >
+            <div className="campo">
+              <label htmlFor="lista">Una persona por renglón: nombre y celular</label>
+              <textarea id="lista" className="input" value={lista} onChange={(e) => setLista(e.target.value)} placeholder={"Juan Pérez, 11 1234-5678\nAna Gómez +54 9 11 2345-6789"} style={{ background: "#fff" }} />
+              <span className="cap muted">Si un celular ya está cargado, no se repite. Los números se guardan solo en la base de datos.</span>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <button className="btn" disabled={ocupado || !lista.trim()}>
+                Agregar a la lista
+              </button>
+              {importado && (
+                <span className="small">
+                  Se agregaron {importado.agregados}
+                  {importado.repetidos ? ` · ${importado.repetidos} ya estaban` : ""}
+                  {importado.raros.length ? ` · ${importado.raros.length} renglones no se entendieron (quedaron en el cuadro)` : ""}.
+                </span>
+              )}
+            </div>
+            {importado && importado.raros.length > 0 && (
+              <p className="aviso" style={{ flexDirection: "column", gap: 4 }}>
+                No se entendieron:
+                {importado.raros.slice(0, 8).map((r) => (
+                  <span key={r} style={{ fontWeight: 400 }}>
+                    {r}
+                  </span>
+                ))}
+              </p>
+            )}
+          </form>
+        )}
+
+        <div style={{ overflowX: "auto" }}>
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Celular</th>
+                <th>Origen</th>
+                <th>Estado</th>
+                <th>
+                  <span className="sr">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibles.map((f) => (
+                <tr key={f.id}>
+                  <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{f.nombre}</td>
+                  <td className="tabular" style={{ whiteSpace: "nowrap" }}>
+                    {numeros?.[f.id] ?? `•• ••••-${f.digitos}`}
+                  </td>
+                  <td>
+                    <span className="chip" style={{ minHeight: 28, fontSize: 13, background: f.origen === "agregado" ? "#c9ecef" : undefined }}>
+                      {f.origen === "agregado" ? "Agregado" : "Grupo"}
+                    </span>
+                  </td>
+                  <td>
+                    <Estado estado={f.estado} />
+                  </td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <button className="btn btn--link" style={{ fontSize: 14, marginRight: 14, gap: 6 }} disabled={ocupado} onClick={() => mandar(f.id)}>
+                      <WhatsApp style={{ width: 16, height: 16 }} />
+                      Mandar link
+                    </button>
+                    <button
+                      className="btn btn--link apagado"
+                      style={{ fontSize: 14 }}
+                      disabled={ocupado}
+                      onClick={() => {
+                        const extra = f.estado === "voto" ? " Ya votó: su voto también se borra." : "";
+                        if (confirm(`¿Quitar a ${f.nombre} de la lista?${extra}`)) iniciar(() => quitarPersona(f.id));
+                      }}
+                    >
+                      Quitar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {visibles.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="muted" style={{ textAlign: "center", padding: 32 }}>
+                    {filas.length ? "No hay nadie con ese nombre." : "Todavía no hay nadie en la lista. Pegá la lista del grupo."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 16 }}>
+        <form
+          className="card"
+          style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            iniciar(async () => {
+              const r = await agregarPersona(nuevoNombre, nuevoCel);
+              setMensaje({ ok: r.ok, texto: r.mensaje });
+              if (r.ok) {
+                setNuevoNombre("");
+                setNuevoCel("");
+              }
+            });
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span className="t-3">Agregar persona</span>
+            <span className="small muted">Para quien viene y no está en el grupo.</span>
+          </div>
+          <div className="campo">
+            <label htmlFor="nuevo-nombre">Nombre y apellido</label>
+            <input id="nuevo-nombre" className="input" value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} placeholder="Cómo lo van a buscar" style={{ background: "#fff" }} />
+          </div>
+          <div className="campo">
+            <label htmlFor="nuevo-cel">Celular</label>
+            <input id="nuevo-cel" className="input" value={nuevoCel} onChange={(e) => setNuevoCel(e.target.value)} inputMode="tel" placeholder="11 1234-5678" style={{ background: "#fff" }} />
+            <span className="cap muted">Va a votar con los últimos 4 dígitos de este número.</span>
+          </div>
+          {mensaje && (
+            <p className={mensaje.ok ? "ok" : "aviso"} role="status">
+              {mensaje.texto}
+            </p>
+          )}
+          <button type="submit" className="btn btn--lg" style={{ width: "100%" }} disabled={ocupado}>
+            Agregar a la lista
+          </button>
+        </form>
+        <div className="card" style={{ padding: 20, display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <Candado style={{ color: "var(--accent-ink)", marginTop: 2 }} />
+          <p className="small muted">Los números completos solo los ven los organizadores y quedan ocultos hasta que tocás “Mostrar números”. La lista se borra 7 días después de la ceremonia.</p>
+        </div>
+        <form
+          className="card"
+          style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!confirm("Esto borra para siempre la lista, los votos y los resultados. ¿Seguro?")) return;
+            iniciar(async () => setBorrado(await borrarLista(confirmar)));
+          }}
+        >
+          <span className="t-3">Borrar la lista</span>
+          <p className="small muted">Desde el {fechaBorrado}. Borra integrantes, números, votos y resultados. No se puede deshacer.</p>
+          <div className="campo">
+            <label htmlFor="confirmar">Escribí BORRAR para confirmar</label>
+            <input id="confirmar" className="input" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} autoComplete="off" style={{ background: "#fff" }} />
+          </div>
+          {borrado && <p className={borrado.ok ? "ok" : "aviso"}>{borrado.mensaje}</p>}
+          <button className="btn btn--peligro" disabled={ocupado || confirmar.trim().toUpperCase() !== "BORRAR"}>
+            Borrar todo
+          </button>
+        </form>
+      </aside>
+    </div>
+  );
+}
+
+/* ---------------- Resultados ---------------- */
+
+function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
+  const [resultados, setResultados] = useState<ResultadoTerna[] | null>(null);
+  const [ocupado, iniciar] = useTransition();
+
+  return (
+    <>
+      {!resultados ? (
+        <section style={{ borderRadius: 24, background: "#043a40", color: "#fff", padding: "64px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center" }}>
+          <Candado style={{ width: 40, height: 40, color: "#4dd4e1" }} />
+          <h2 className="t-2" style={{ fontSize: "clamp(30px, 5vw, 40px)" }}>
+            Los resultados están guardados<span style={{ color: "#4dd4e1" }}>.</span>
+          </h2>
+          <p className="lead" style={{ color: "#a9c4c6", maxWidth: 560 }}>
+            Se ven terna por terna en la pantalla de revelación, durante la ceremonia. Así nadie se entera antes.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
+            <a className="btn btn--glow btn--lg" href="/jcv-awards/revelacion" target="_blank" rel="noreferrer">
+              Abrir revelación
+            </a>
+            <button
+              className="btn btn--ghost btn--lg"
+              style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px #a9c4c6" }}
+              disabled={ocupado}
+              onClick={() => {
+                if (confirm("¿Ver los resultados antes de la ceremonia? Queda registrado que los abriste.")) iniciar(async () => setResultados(await verResultados()));
+              }}
+            >
+              Ver resultados igual
+            </button>
+          </div>
+          <p className="cap" style={{ color: "#a9c4c6" }}>
+            {resultadosVistos ? `Ya se abrieron ${resultadosVistos.veces} ${resultadosVistos.veces === 1 ? "vez" : "veces"} (la última ${resultadosVistos.ultima}).` : "Si los abrís antes, queda registrado."}
+          </p>
+        </section>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+          {resultados.map((t, i) => (
+            <section key={t.id} className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span className="cap muted">
+                  Terna {i + 1} · {t.total} votos
+                </span>
+                <span className="t-3">{t.nombre}</span>
+              </div>
+              {t.nominados.map((n, k) => (
+                <div key={n.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15 }}>
+                    <span style={{ fontWeight: k === 0 && n.votos > 0 ? 700 : 500 }}>{n.nombre}</span>
+                    <span className="muted tabular">
+                      {n.votos} · {t.total ? Math.round((n.votos / t.total) * 100) : 0}%
+                    </span>
+                  </div>
+                  <div className="barra">
+                    <span style={{ width: `${t.total ? (n.votos / t.total) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
+      <PorcentajeRevelacion mostrar={mostrarPorcentaje} />
+    </>
+  );
+}
+
+function PorcentajeRevelacion({ mostrar }: { mostrar: boolean }) {
+  const [ocupado, iniciar] = useTransition();
+  return (
+    <label className="card" style={{ padding: 20, display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
+      <input type="checkbox" checked={mostrar} disabled={ocupado} onChange={(e) => iniciar(() => cambiarPorcentaje(e.target.checked))} style={{ width: 20, height: 20, accentColor: "#064c53" }} />
+      <span className="small">Mostrar el porcentaje de votos del ganador en la pantalla de revelación</span>
+    </label>
+  );
+}

@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { datos, datosListos, usaDatosDePrueba } from "@/lib/jcv/datos";
+import { claveDelPanelConfigurada, enPanel } from "@/lib/jcv/sesion";
+import { cuando } from "@/lib/jcv/fechas";
+import { CIERRE_TEXTO, FECHA_BORRADO, LINK_VOTACION } from "@/lib/jcv/config";
+import { Ingresar } from "./Ingresar";
+import { Panel } from "./Panel";
+import { armarFilas, pasoLaFecha } from "./filas";
+
+export const metadata: Metadata = { title: "JCV Awards · Panel" };
+
+export default async function PanelPage() {
+  await connection();
+  if (!(await enPanel())) {
+    return (
+      <div className="jcv">
+        <Ingresar configurada={claveDelPanelConfigurada()} />
+      </div>
+    );
+  }
+
+  if (!datosListos) {
+    return (
+      <div className="jcv">
+        <main style={{ maxWidth: 560, margin: "0 auto", padding: "80px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+          <h1 className="t-1" style={{ fontSize: 40 }}>
+            Falta conectar la base de datos<span className="pt">.</span>
+          </h1>
+          <p className="lead muted">Agregá la variable JCV_DATABASE_URL en Vercel (Settings → Environment Variables) y volvé a publicar.</p>
+        </main>
+      </div>
+    );
+  }
+
+  const d = datos();
+  const [estado, integrantes, votos, eventos] = await Promise.all([d.estado(), d.integrantes(), d.votos(), d.eventos()]);
+  const filas = armarFilas(integrantes, votos);
+
+  const vistos = eventos.filter((e) => e.tipo === "resultados-vistos");
+
+  return (
+    <div className="jcv">
+      <Panel
+        filas={filas}
+        abierta={estado.votacionAbierta}
+        mostrarPorcentaje={estado.mostrarPorcentaje}
+        resultadosVistos={vistos.length ? { veces: vistos.length, ultima: cuando(vistos[vistos.length - 1].hora) } : null}
+        cierre={CIERRE_TEXTO}
+        link={LINK_VOTACION}
+        datosDePrueba={usaDatosDePrueba}
+        hayQueBorrar={pasoLaFecha(FECHA_BORRADO) && integrantes.length > 0}
+        fechaBorrado={FECHA_BORRADO.split("-").reverse().join("/")}
+      />
+    </div>
+  );
+}

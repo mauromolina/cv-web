@@ -1,0 +1,193 @@
+// JCV Awards · datos en una base Postgres (Neon, Supabase o cualquier otra).
+// Las tablas se crean solas la primera vez (todas empiezan con jcv_, no se mezclan con nada más).
+import { randomUUID } from "node:crypto";
+import type { Datos, Estado, Integrante, Resultados, Voto } from "./tipos";
+
+type Fila = Record<string, unknown>;
+export type Consulta = (texto: string, params?: unknown[]) => Promise<Fila[]>;
+export type Ejecutor = { q: Consulta; transaccion<T>(fn: (q: Consulta) => Promise<T>): Promise<T> };
+
+export const ESQUEMA = `
+create table if not exists jcv_config (clave text primary key, valor jsonb not null);
+create table if not exists jcv_integrantes (
+  id text primary key,
+  nombre text not null,
+  celular text not null unique,
+  origen text not null default 'grupo',
+  fallos int not null default 0,
+  bloqueado_hasta timestamptz,
+  creado timestamptz not null default now()
+);
+create table if not exists jcv_votos (
+  id text primary key,
+  integrante_id text not null references jcv_integrantes(id) on delete cascade,
+  dispositivo text not null,
+  hora timestamptz not null default now(),
+  anulado boolean not null default false
+);
+create unique index if not exists jcv_votos_uno_vigente on jcv_votos (integrante_id) where not anulado;
+create table if not exists jcv_elecciones (
+  voto_id text not null references jcv_votos(id) on delete cascade,
+  terna_id text not null,
+  nominado_id text not null,
+  primary key (voto_id, terna_id)
+);
+create table if not exists jcv_eventos (
+  id bigserial primary key,
+  tipo text not null,
+  detalle text not null default '',
+  hora timestamptz not null default now()
+);
+`;
+
+const iso = (v: unknown) => (v == null ? null : v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
+
+const aIntegrante = (f: Fila): Integrante => ({
+  id: String(f.id),
+  nombre: String(f.nombre),
+  celular: String(f.celular),
+  origen: f.origen === "agregado" ? "agregado" : "grupo",
+  fallos: Number(f.fallos),
+  bloqueadoHasta: iso(f.bloqueado_hasta),
+  creado: iso(f.creado)!,
+});
+
+const ESTADO_INICIAL: Estado = { votacionAbierta: true, mostrarPorcentaje: true };
+
+export function crearDatosSql(ej: Ejecutor): Datos {
+  let listo: Promise<void> | null = null;
+  const preparar = () => {
+    // Si falla (ej. la base no responde), se vuelve a intentar en el próximo pedido.
+    listo ??= (async () => {
+      for (const s of ESQUEMA.split(";").map((x) => x.trim()).filter(Boolean)) await ej.q(s);
+    })().catch((e) => {
+      listo = null;
+      throw e;
+    });
+    return listo;
+  };
+  const q: Consulta = async (t, p) => {
+    await preparar();
+    return ej.q(t, p);
+  };
+
+  return {
+    async estado() {
+      const [f] = await q(`select valor from jcv_config where clave = 'estado'`);
+      return { ...ESTADO_INICIAL, ...((f?.valor as Partial<Estado>) ?? {}) };
+    },
+    async cambiarEstado(c) {
+      const nuevo = { ...(await this.estado()), ...c };
+      await q(
+        `insert into jcv_config (clave, valor) values ('estado', $1::jsonb)
+         on conflict (clave) do update set valor = excluded.valor`,
+        [JSON.stringify(nuevo)],
+      );
+    },
+
+    async integrantes() {
+      return (await q(`select * from jcv_integrantes order by nombre`)).map(aIntegrante);
+    },
+    async integrante(id) {
+      const [f] = await q(`select * from jcv_integrantes where id = $1`, [id]);
+      return f ? aIntegrante(f) : null;
+    },
+    async agregar(lista) {
+      let n = 0;
+      for (const p of lista) {
+        const r = await q(
+          `insert into jcv_integrantes (id, nombre, celular, origen) values ($1, $2, $3, $4)
+           on conflict (celular) do nothing returning id`,
+          [randomUUID(), p.nombre, p.celular, p.origen],
+        );
+        n += r.length;
+      }
+      return n;
+    },
+    async quitar(id) {
+      await q(`delete from jcv_integrantes where id = $1`, [id]);
+    },
+
+    async registrarFallo(id, max, minutos) {
+      const [f] = await q(
+        `update jcv_integrantes set
+           fallos = case when bloqueado_hasta is not null and bloqueado_hasta <= now() then 1 else fallos + 1 end,
+           bloqueado_hasta = case
+             when (case when bloqueado_hasta is not null and bloqueado_hasta <= now() then 1 else fallos + 1 end) >= $2
+               then now() + make_interval(mins => $3::int)
+             else null end
+         where id = $1
+         returning fallos, bloqueado_hasta`,
+        [id, max, minutos],
+      );
+      return f ? { fallos: Number(f.fallos), bloqueadoHasta: iso(f.bloqueado_hasta) } : { fallos: 0, bloqueadoHasta: null };
+    },
+    async limpiarFallos(id) {
+      await q(`update jcv_integrantes set fallos = 0, bloqueado_hasta = null where id = $1`, [id]);
+    },
+
+    async votos() {
+      return (await q(`select * from jcv_votos order by hora`)).map(
+        (f): Voto => ({
+          id: String(f.id),
+          integranteId: String(f.integrante_id),
+          dispositivo: String(f.dispositivo),
+          hora: iso(f.hora)!,
+          anulado: Boolean(f.anulado),
+        }),
+      );
+    },
+    async votar(integranteId, dispositivo, elecciones) {
+      await preparar();
+      return ej.transaccion(async (tq) => {
+        const id = randomUUID();
+        const r = await tq(
+          `insert into jcv_votos (id, integrante_id, dispositivo) values ($1, $2, $3)
+           on conflict (integrante_id) where not anulado do nothing returning id`,
+          [id, integranteId, dispositivo],
+        );
+        if (r.length === 0) return "ya-voto" as const;
+        for (const [terna, nominado] of Object.entries(elecciones)) {
+          await tq(`insert into jcv_elecciones (voto_id, terna_id, nominado_id) values ($1, $2, $3)`, [id, terna, nominado]);
+        }
+        return "ok" as const;
+      });
+    },
+    async anular(integranteId) {
+      const r = await q(`update jcv_votos set anulado = true where integrante_id = $1 and not anulado returning id`, [integranteId]);
+      return r.length > 0;
+    },
+    async resultados() {
+      const filas = await q(
+        `select e.terna_id, e.nominado_id, count(*)::int as votos
+         from jcv_elecciones e join jcv_votos v on v.id = e.voto_id
+         where not v.anulado group by e.terna_id, e.nominado_id`,
+      );
+      const r: Resultados = {};
+      for (const f of filas) {
+        const t = String(f.terna_id);
+        r[t] ??= {};
+        r[t][String(f.nominado_id)] = Number(f.votos);
+      }
+      return r;
+    },
+
+    async registrarEvento(tipo, detalle = "") {
+      await q(`insert into jcv_eventos (tipo, detalle) values ($1, $2)`, [tipo, detalle]);
+    },
+    async eventos() {
+      return (await q(`select tipo, detalle, hora from jcv_eventos order by hora`)).map((f) => ({
+        tipo: String(f.tipo),
+        detalle: String(f.detalle),
+        hora: iso(f.hora)!,
+      }));
+    },
+
+    async borrarTodo() {
+      // Borra a la gente (y por cascada sus votos y elecciones) y los registros. Las tablas quedan vacías.
+      await q(`delete from jcv_integrantes`);
+      await q(`delete from jcv_votos`);
+      await q(`delete from jcv_eventos`);
+    },
+  };
+}

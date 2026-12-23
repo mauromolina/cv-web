@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Fotos originales en alta (pesadas): quedan en la compu, no se suben
 /public/landing/opt/
+
+# JCV Awards: datos de prueba de `npm run dev` (nunca al repo)
+/.jcv-datos/

@@ -1,0 +1,63 @@
+# JCV Awards · votación
+
+Tres páginas, ninguna aparece en Google (`noindex`):
+
+| Página | Para qué | Tema |
+|---|---|---|
+| `/jcv-awards` | Votar: nombre + últimos 4 dígitos → una pantalla por terna → revisar → enviar | Noche |
+| `/jcv-awards/panel` | Organizadores, con contraseña: Participación, Integrantes, Resultados | Claro |
+| `/jcv-awards/revelacion` | Proyectar en la ceremonia (16:9). Solo con la sesión del panel abierta | Noche |
+
+## Qué cambiar antes de publicar
+
+- **Ternas y nominados:** `src/lib/jcv/ternas.ts`. Hoy son de prueba ("Terna 1…6", "Nominado 1…3"). No cambies los `id` una vez que empezó la votación.
+- **Fotos de los nominados:** en `public/jcv-awards/nominados/` (JPG, cuadradas o verticales) y la ruta en el campo `foto` de cada nominado. Sin foto se ven las iniciales.
+- **Número de Fede, cierre y ceremonia:** `src/lib/jcv/config.ts` (todo lo que está entre [corchetes]).
+
+## Variables de entorno (en Vercel → Settings → Environment Variables)
+
+| Variable | Qué es |
+|---|---|
+| `JCV_DATABASE_URL` | La dirección de la base Postgres (Neon o Supabase). Si la integración de Vercel crea `POSTGRES_URL` o `DATABASE_URL`, también sirve. Las tablas (`jcv_…`) se crean solas. |
+| `JCV_PANEL_CLAVE` | La contraseña del panel. Larga y que no sea obvia. |
+| `JCV_SECRETO` | Opcional. Si no está, se arma a partir de la contraseña del panel (cambiar la contraseña cierra todas las sesiones). |
+
+Nunca subas estos valores al repo (los `.env*` ya están ignorados).
+
+## Probar en la compu
+
+```bash
+npm run dev
+```
+
+Sin base configurada usa datos de prueba guardados en `.jcv-datos/prueba.json` (fuera de git):
+- 30 integrantes "Integrante 01" … "Integrante 30"; los últimos 4 dígitos son `01` + el número (Integrante 07 → `0107`).
+- Contraseña del panel: `prueba`.
+- Para empezar de cero: borrá la carpeta `.jcv-datos/`.
+
+## Cargar la lista del grupo
+
+Panel → Integrantes → "Pegar lista del grupo": una persona por renglón, nombre y celular en cualquier orden. Si un celular ya está, no se repite. Los números quedan solo en la base, nunca en archivos.
+
+## Contra la trampa
+
+- Se valida todo en el servidor; al celular solo le llegan los nombres.
+- 5 intentos fallidos con un nombre lo bloquean 15 minutos (el panel lo puede desbloquear).
+- Cada navegador recibe un identificador al azar: si uno vota por varios nombres, el panel lo marca en "Para revisar".
+- "Anular voto" borra lo que eligió esa persona de los resultados y la deja votar de nuevo.
+- Abrir los resultados antes de la ceremonia, mostrar los números y anular votos quedan registrados.
+
+## El día de la ceremonia
+
+1. Abrí el panel en la compu del proyector y tocá **Abrir revelación**.
+2. Tecla `F`: pantalla completa. **Espacio** (o flecha derecha, o un clic): avanza. Flecha izquierda: vuelve.
+3. Cada terna: primero presenta a los nominados, después el ganador. Si hay empate lo dice.
+4. El porcentaje del ganador se puede ocultar desde el panel (pestaña Resultados).
+
+## Después (7 días después de la ceremonia)
+
+Borrar la lista, los números y los votos: Panel → Integrantes → "Borrar la lista" (escribís BORRAR), o en la terminal:
+
+```bash
+JCV_DATABASE_URL="…" npm run jcv:borrar-lista
+```

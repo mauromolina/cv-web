@@ -1,0 +1,50 @@
+import { connection } from "next/server";
+import Image from "next/image";
+import { datos, datosListos } from "@/lib/jcv/datos";
+import { votanteActual } from "@/lib/jcv/sesion";
+import { TERNAS } from "@/lib/jcv/ternas";
+import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
+import { Votacion } from "./Votacion";
+
+// Página para votar: lee la lista y el estado en cada visita (nada queda guardado en caché).
+export default async function JcvAwardsPage() {
+  await connection(); // se arma en cada visita, nunca al publicar
+
+  if (!datosListos) {
+    return (
+      <div className="jcv noche">
+        <main className="movil" style={{ justifyContent: "center" }}>
+          <Image src="/landing/jcv-logo.png" alt="Jóvenes CV" width={56} height={56} />
+          <h1 className="t-1" style={{ fontSize: 48 }}>
+            Estamos preparando la votación<span className="pt">.</span>
+          </h1>
+          <p className="lead muted">Volvé en un rato. Te avisamos por el grupo cuando esté abierta.</p>
+        </main>
+      </div>
+    );
+  }
+
+  const d = datos();
+  const [estado, integrantes, votos, id] = await Promise.all([d.estado(), d.integrantes(), d.votos(), votanteActual()]);
+
+  // Si ya había entrado (y todavía no votó), sigue donde estaba.
+  const actual = id ? integrantes.find((i) => i.id === id) : undefined;
+  const sigue = actual && !votos.some((v) => v.integranteId === actual.id && !v.anulado) ? actual.nombre : null;
+
+  return (
+    <div className="jcv noche">
+      <Votacion
+        abierta={estado.votacionAbierta}
+        // Al celular solo le llegan los nombres, nunca los números.
+        nombres={integrantes.map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
+        ternas={TERNAS}
+        sigueComo={sigue}
+        cierre={CIERRE_TEXTO}
+        ceremonia={CEREMONIA_TEXTO}
+        lugar={CEREMONIA_LUGAR}
+        whatsappFede={WHATSAPP_FEDE}
+        whatsappOrganizador={WHATSAPP_ORGANIZADOR || WHATSAPP_FEDE}
+      />
+    </div>
+  );
+}
