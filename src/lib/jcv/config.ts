@@ -1,9 +1,11 @@
 // JCV Awards · datos del evento que se cambian a mano.
 // Todo lo que está entre [corchetes] falta definir: cambialo acá y listo.
 
-/** Número de WhatsApp de Fede, con código de país y sin espacios ni signos (ej. "5491112345678").
- *  Mientras esté vacío, el link para pedir que te sumen al grupo no se muestra. */
-export const WHATSAPP_FEDE = "";
+/** A quién le escribe quien no está en el grupo para que lo sumen.
+ *  Número de WhatsApp con código de país y sin espacios ni signos (ej. "5491112345678").
+ *  PENDIENTE: los números entre [corchetes] son de mentira; cambiarlos antes de publicar. */
+export const WHATSAPP_FEDE = "[NUMERO_FEDE]";
+export const WHATSAPP_CAMI = "[NUMERO_CAMI]";
 
 /** A quién le avisa alguien si "Este nombre ya votó" y no fue él. Si queda vacío usa el de Fede. */
 export const WHATSAPP_ORGANIZADOR = "";

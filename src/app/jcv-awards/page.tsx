@@ -3,7 +3,7 @@ import Image from "next/image";
 import { datos, datosListos } from "@/lib/jcv/datos";
 import { votanteActual } from "@/lib/jcv/sesion";
 import { TERNAS } from "@/lib/jcv/ternas";
-import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
+import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_CAMI, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
 import { Votacion } from "./Votacion";
 
 // Página para votar: lee la lista y el estado en cada visita (nada queda guardado en caché).
@@ -42,7 +42,10 @@ export default async function JcvAwardsPage() {
         cierre={CIERRE_TEXTO}
         ceremonia={CEREMONIA_TEXTO}
         lugar={CEREMONIA_LUGAR}
-        whatsappFede={WHATSAPP_FEDE}
+        contactos={[
+          { nombre: "Fede", numero: WHATSAPP_FEDE },
+          { nombre: "Cami", numero: WHATSAPP_CAMI },
+        ]}
         whatsappOrganizador={WHATSAPP_ORGANIZADOR || WHATSAPP_FEDE}
       />
     </div>

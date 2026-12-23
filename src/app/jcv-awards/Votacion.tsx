@@ -5,7 +5,7 @@ import Image from "next/image";
 import type { Terna } from "@/lib/jcv/ternas";
 import { linkWhatsApp } from "@/lib/jcv/config";
 import { Foto } from "@/components/jcv/Foto";
-import { Candado, Check, Flecha, Info, Volver, WhatsApp } from "@/components/jcv/Iconos";
+import { Check, Flecha, Info, Volver, WhatsApp } from "@/components/jcv/Iconos";
 import { entrar, enviarVotos, salir } from "./acciones";
 
 type Props = {
@@ -16,7 +16,8 @@ type Props = {
   cierre: string;
   ceremonia: string;
   lugar: string;
-  whatsappFede: string;
+  /** A quién pedirle que te sume al grupo. */
+  contactos: { nombre: string; numero: string }[];
   whatsappOrganizador: string;
 };
 
@@ -144,7 +145,7 @@ export function Votacion(props: Props) {
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-function Entrar({ nombres, cierre, whatsappFede, onEntrar, error, enviando }: Props & { onEntrar: (id: string, digitos: string) => void; error: string | null; enviando: boolean }) {
+function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onEntrar: (id: string, digitos: string) => void; error: string | null; enviando: boolean }) {
   const [texto, setTexto] = useState("");
   const [elegido, setElegido] = useState<{ id: string; nombre: string } | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -312,29 +313,24 @@ function Entrar({ nombres, cierre, whatsappFede, onEntrar, error, enviando }: Pr
       </form>
 
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-        <Candado style={{ color: "var(--on-band-muted)", marginTop: 2 }} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <p className="cap muted">Solo para el grupo de Jóvenes CV. Nadie ve qué votaste. Cierra el {cierre}.</p>
-          <p className="cap muted">
-            ¿No estás en el grupo? No vas a poder votar hasta que te sumen
-            {whatsappFede ? (
-              <>
-                : pedíselo a{" "}
-                <a
-                  href={linkWhatsApp(whatsappFede, "Hola Fede, quiero votar en los JCV Awards pero no estoy en el grupo de Jóvenes CV. ¿Me agregás?")}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ fontWeight: 600, textUnderlineOffset: 3 }}
-                >
-                  Fede por WhatsApp
-                </a>
-                .
-              </>
-            ) : (
-              ": pedíselo a Fede."
-            )}
-          </p>
-        </div>
+        <Info style={{ color: "var(--on-band-muted)", marginTop: 1 }} />
+        <p className="cap muted">
+          ¿No estás en el grupo? No vas a poder votar hasta que te sumen: pedíselo a{" "}
+          {contactos.map((c, k) => (
+            <span key={c.nombre}>
+              {k > 0 && (k === contactos.length - 1 ? " o " : ", ")}
+              <a
+                href={linkWhatsApp(c.numero, `Hola ${c.nombre}, quiero votar en los JCV Awards pero no estoy en el grupo de Jóvenes CV. ¿Me agregás?`)}
+                target="_blank"
+                rel="noreferrer"
+                style={{ fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, textDecorationThickness: 1.5 }}
+              >
+                {c.nombre}
+              </a>
+            </span>
+          ))}{" "}
+          por WhatsApp.
+        </p>
       </div>
     </main>
   );
