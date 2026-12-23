@@ -315,7 +315,7 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <Info style={{ color: "var(--on-band-muted)", marginTop: 1 }} />
         <p className="cap muted">
-          ¿No estás en el grupo? No vas a poder votar hasta que te sumen: pedíselo a{" "}
+          ¿No estás en el grupo? No vas a poder votar hasta que te sumen: pedile a{" "}
           {contactos.map((c, k) => (
             <span key={c.nombre}>
               {k > 0 && (k === contactos.length - 1 ? " o " : ", ")}
@@ -329,7 +329,7 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
               </a>
             </span>
           ))}{" "}
-          por WhatsApp.
+          que te agreguen :)
         </p>
       </div>
     </main>
