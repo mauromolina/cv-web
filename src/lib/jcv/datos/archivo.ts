@@ -5,7 +5,14 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Datos, Estado, Evento, Integrante, Resultados, Voto } from "./tipos";
 
-type Archivo = { estado: Estado; integrantes: Integrante[]; votos: (Voto & { elecciones: Record<string, string> })[]; eventos: Evento[] };
+type Intento = { fallos: number; desde: string; bloqueadoHasta: string | null };
+type Archivo = {
+  estado: Estado;
+  integrantes: Integrante[];
+  votos: (Voto & { elecciones: Record<string, string> })[];
+  eventos: Evento[];
+  intentos?: Record<string, Intento>;
+};
 
 const RUTA = path.join(process.cwd(), ".jcv-datos", "prueba.json");
 
@@ -66,6 +73,11 @@ export const datosArchivo: Datos = {
       }
       return n;
     }),
+  renombrar: (id, nombre) =>
+    cambiar((a) => {
+      const i = a.integrantes.find((x) => x.id === id);
+      if (i) i.nombre = nombre;
+    }),
   quitar: (id) =>
     cambiar((a) => {
       a.integrantes = a.integrantes.filter((i) => i.id !== id);
@@ -90,6 +102,29 @@ export const datosArchivo: Datos = {
       const i = a.integrantes.find((x) => x.id === id);
       if (i) Object.assign(i, { fallos: 0, bloqueadoHasta: null });
     }),
+
+  registrarIntento: (clave, max, minutos, ventana) =>
+    cambiar((a) => {
+      const ahora = Date.now();
+      a.intentos ??= {};
+      let i = a.intentos[clave];
+      const vencido = i && ((i.bloqueadoHasta && Date.parse(i.bloqueadoHasta) <= ahora) || (!i.bloqueadoHasta && Date.parse(i.desde) + ventana * 60_000 <= ahora));
+      if (!i || vencido) i = a.intentos[clave] = { fallos: 0, desde: new Date(ahora).toISOString(), bloqueadoHasta: null };
+      if (i.bloqueadoHasta) return { bloqueadoHasta: i.bloqueadoHasta };
+      i.fallos += 1;
+      if (i.fallos >= max) i.bloqueadoHasta = new Date(ahora + minutos * 60_000).toISOString();
+      return { bloqueadoHasta: i.bloqueadoHasta };
+    }),
+  bloqueoDe: (claves) =>
+    enCola(async () => {
+      const ahora = Date.now();
+      const intentos = (await leer()).intentos ?? {};
+      const vigentes = claves.map((c) => intentos[c]?.bloqueadoHasta).filter((h): h is string => !!h && Date.parse(h) > ahora);
+      return vigentes.sort().at(-1) ?? null;
+    }),
+  bloqueosActivos: () =>
+    enCola(async () => Object.values((await leer()).intentos ?? {}).filter((i) => i.bloqueadoHasta && Date.parse(i.bloqueadoHasta) > Date.now()).length),
+  liberarIntentos: () => cambiar((a) => void (a.intentos = {})),
 
   votos: () => enCola(async () => (await leer()).votos.map(sinElecciones)),
   votar: (integranteId, dispositivo, elecciones) =>
@@ -125,5 +160,6 @@ export const datosArchivo: Datos = {
       a.integrantes = [];
       a.votos = [];
       a.eventos = [];
+      a.intentos = {};
     }),
 };

@@ -44,10 +44,22 @@ export interface Datos {
   agregar(lista: NuevoIntegrante[]): Promise<number>;
   /** Quita a la persona y sus votos. */
   quitar(id: string): Promise<void>;
+  /** Le cambia el nombre (por ejemplo, para distinguir dos nombres iguales). */
+  renombrar(id: string, nombre: string): Promise<void>;
 
   /** Suma un intento fallido; al llegar al máximo bloquea el nombre. */
   registrarFallo(id: string, max: number, minutos: number): Promise<{ fallos: number; bloqueadoHasta: string | null }>;
   limpiarFallos(id: string): Promise<void>;
+
+  /** Intentos fallidos de un celular o de una red, sea con el nombre que sea.
+   *  Cuenta los fallos de la última `ventana` (minutos); al llegar al máximo bloquea `minutos`. */
+  registrarIntento(clave: string, max: number, minutos: number, ventana: number): Promise<{ bloqueadoHasta: string | null }>;
+  /** El bloqueo más largo vigente entre estas claves, o null. */
+  bloqueoDe(claves: string[]): Promise<string | null>;
+  /** Cuántos celulares o redes están bloqueados ahora. */
+  bloqueosActivos(): Promise<number>;
+  /** Libera todos los celulares y redes bloqueados. */
+  liberarIntentos(): Promise<void>;
 
   votos(): Promise<Voto[]>;
   /** Guarda el voto si la persona no tiene uno vigente. */

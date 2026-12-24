@@ -27,6 +27,16 @@ export const FECHA_BORRADO = "2027-01-03";
 export const MAX_INTENTOS = 5;
 export const BLOQUEO_MINUTOS = 15;
 
+/** Límite por celular (navegador): fallos con cualquier nombre en la última hora antes de bloquearlo. */
+export const MAX_INTENTOS_CELULAR = 8;
+export const BLOQUEO_CELULAR_MINUTOS = 60;
+/** Límite por red (Wi-Fi o datos): frena a quien cambia de navegador o usa incógnito para seguir probando.
+ *  Más alto que el del celular porque varias personas pueden compartir la misma red. */
+export const MAX_INTENTOS_RED = 15;
+export const BLOQUEO_RED_MINUTOS = 180;
+/** Ventana en la que se cuentan esos fallos. */
+export const VENTANA_INTENTOS_MINUTOS = 60;
+
 export function linkWhatsApp(numero: string, texto: string) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }

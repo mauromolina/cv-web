@@ -43,6 +43,8 @@ Panel → Integrantes → "Pegar lista del grupo": una persona por renglón, nom
 
 - Se valida todo en el servidor; al celular solo le llegan los nombres.
 - 5 intentos fallidos con un nombre lo bloquean 15 minutos (el panel lo puede desbloquear).
+- Además, sin importar el nombre: 8 fallos en una hora desde un mismo celular (navegador) lo bloquean 1 hora, y 15 fallos en una hora desde una misma red (IP, guardada cifrada) la bloquean 3 horas. Acertar no borra esos fallos. El panel muestra "+ N celulares bloqueados" con un botón para liberarlos. Los números se cambian en `src/lib/jcv/config.ts`.
+- Si hay dos personas con el mismo nombre (sin contar tildes ni mayúsculas), el panel muestra una alerta arriba y la etiqueta "Repetido"; se arregla con "Cambiar nombre" en Integrantes.
 - Cada navegador recibe un identificador al azar: si uno vota por varios nombres, el panel lo marca en "Para revisar".
 - "Anular voto" borra lo que eligió esa persona de los resultados y la deja votar de nuevo.
 - Abrir los resultados antes de la ceremonia, mostrar los números y anular votos quedan registrados.

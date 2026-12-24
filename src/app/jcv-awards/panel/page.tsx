@@ -34,7 +34,7 @@ export default async function PanelPage() {
   }
 
   const d = datos();
-  const [estado, integrantes, votos, eventos] = await Promise.all([d.estado(), d.integrantes(), d.votos(), d.eventos()]);
+  const [estado, integrantes, votos, eventos, celularesBloqueados] = await Promise.all([d.estado(), d.integrantes(), d.votos(), d.eventos(), d.bloqueosActivos()]);
   const filas = armarFilas(integrantes, votos);
 
   const vistos = eventos.filter((e) => e.tipo === "resultados-vistos");
@@ -43,6 +43,7 @@ export default async function PanelPage() {
     <div className="jcv">
       <Panel
         filas={filas}
+        celularesBloqueados={celularesBloqueados}
         abierta={estado.votacionAbierta}
         mostrarPorcentaje={estado.mostrarPorcentaje}
         resultadosVistos={vistos.length ? { veces: vistos.length, ultima: cuando(vistos[vistos.length - 1].hora) } : null}

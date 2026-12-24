@@ -4,14 +4,17 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Alerta, Buscar, Candado, Copiar, Ojo, Pantalla, WhatsApp } from "@/components/jcv/Iconos";
+import { claveNombre } from "@/lib/jcv/nombres";
 import {
   agregarPersona,
   anularVoto,
   borrarLista,
+  cambiarNombre,
   cambiarPorcentaje,
   cambiarVotacion,
   desbloquear,
   importarLista,
+  liberarCelulares,
   linkParaMandar,
   numerosCompletos,
   quitarPersona,
@@ -27,12 +30,14 @@ export type Fila = {
   origen: "grupo" | "agregado";
   estado: "voto" | "falta" | "anulado";
   hora: string | null;
+  repetido: boolean;
   revisar: string | null;
   bloqueado: number | null;
 };
 
 type Props = {
   filas: Fila[];
+  celularesBloqueados: number;
   abierta: boolean;
   mostrarPorcentaje: boolean;
   resultadosVistos: { veces: number; ultima: string } | null;
@@ -47,6 +52,27 @@ type Pestana = "part" | "int" | "res";
 const ESTADO = { voto: "Votó", falta: "Falta", anulado: "Anulado" } as const;
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Pide el nombre nuevo y lo guarda. Devuelve el aviso si quedó repetido. */
+function pedirNombre(f: Fila, iniciar: (fn: () => Promise<void>) => void) {
+  const nuevo = prompt(
+    f.repetido ? `Hay otra persona llamada ${f.nombre}. Poné un nombre que los distinga (por ejemplo, con el apellido completo o una inicial):` : `Nuevo nombre para ${f.nombre}:`,
+    f.nombre,
+  );
+  if (nuevo === null || nuevo.trim() === f.nombre) return;
+  iniciar(async () => {
+    const r = await cambiarNombre(f.id, nuevo);
+    if (!r.ok) alert(r.mensaje);
+  });
+}
+
+function Repetido() {
+  return (
+    <span className="chip" style={{ minHeight: 24, fontSize: 12, marginLeft: 8, padding: "0 8px", background: "#fff4d6", color: "#5c4400" }}>
+      Repetido
+    </span>
+  );
+}
 
 async function copiar(texto: string) {
   try {
@@ -72,6 +98,14 @@ export function Panel(props: Props) {
 
   const votaron = props.filas.filter((f) => f.estado === "voto").length;
   const total = props.filas.length;
+  // Un grupo por nombre repetido ("Juan Pérez" y "juan perez" son el mismo): primer nombre tal como está y cuántos son.
+  const grupos = new Map<string, { nombre: string; cuantos: number }>();
+  for (const f of props.filas.filter((x) => x.repetido)) {
+    const g = grupos.get(claveNombre(f.nombre));
+    if (g) g.cuantos++;
+    else grupos.set(claveNombre(f.nombre), { nombre: f.nombre, cuantos: 1 });
+  }
+  const repetidos = [...grupos.values()].map((g) => `${g.nombre} (${g.cuantos})`);
 
   return (
     <div style={{ padding: 8 }}>
@@ -114,6 +148,19 @@ export function Panel(props: Props) {
             Estás viendo datos de prueba (no hay base de datos conectada). Nada de esto es real.
           </p>
         )}
+        {repetidos.length > 0 && (
+          <div className="ok" style={{ background: "#fff4d6", color: "#5c4400", flexWrap: "wrap" }}>
+            <Alerta />
+            <span style={{ flex: "1 1 260px" }}>
+              {repetidos.length === 1 ? "Hay un nombre repetido" : `Hay ${repetidos.length} nombres repetidos`}: {repetidos.join(", ")}. Al votar se ven iguales y alguien puede elegir el que no es: cambialos para que se distingan.
+            </span>
+            {pestana !== "int" && (
+              <button className="btn btn--ghost" style={{ minHeight: 36, fontSize: 14 }} onClick={() => setPestana("int")}>
+                Ir a Integrantes
+              </button>
+            )}
+          </div>
+        )}
         {props.hayQueBorrar && (
           <p className="aviso">
             <Alerta />
@@ -155,7 +202,7 @@ export function Panel(props: Props) {
 
 type Filtro = "todos" | "votaron" | "faltan" | "revisar";
 
-function Participacion({ filas, votaron, total, link, ocupado, iniciar }: Props & { votaron: number; total: number; ocupado: boolean; iniciar: (fn: () => Promise<void>) => void }) {
+function Participacion({ filas, celularesBloqueados, votaron, total, link, ocupado, iniciar }: Props & { votaron: number; total: number; ocupado: boolean; iniciar: (fn: () => Promise<void>) => void }) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
   const [copiado, setCopiado] = useState<string | null>(null);
@@ -169,7 +216,7 @@ function Participacion({ filas, votaron, total, link, ocupado, iniciar }: Props 
     let r = filas;
     if (filtro === "votaron") r = r.filter((f) => f.estado === "voto");
     if (filtro === "faltan") r = r.filter((f) => f.estado !== "voto");
-    if (filtro === "revisar") r = r.filter((f) => f.revisar || f.bloqueado);
+    if (filtro === "revisar") r = r.filter((f) => f.revisar || f.bloqueado || f.repetido);
     const q = sinTildes(busca.trim());
     if (q) r = r.filter((f) => sinTildes(f.nombre).includes(q) || f.digitos.includes(q));
     return r;
@@ -213,6 +260,23 @@ function Participacion({ filas, votaron, total, link, ocupado, iniciar }: Props 
             {bloqueados}
           </span>
           <span className="small muted">5 intentos fallidos, se libera en 15 min</span>
+          {celularesBloqueados > 0 && (
+            <span className="small" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <span style={{ color: "var(--peligro)", fontWeight: 600 }}>
+                + {celularesBloqueados} {celularesBloqueados === 1 ? "celular bloqueado" : "celulares bloqueados"}
+              </span>
+              <button
+                className="btn btn--link"
+                style={{ fontSize: 14 }}
+                disabled={ocupado}
+                onClick={() => {
+                  if (confirm("¿Desbloquear todos los celulares? Hacelo si alguien te escribe que no puede entrar.")) iniciar(() => liberarCelulares());
+                }}
+              >
+                Desbloquear
+              </button>
+            </span>
+          )}
         </Tarjeta>
       </div>
 
@@ -252,7 +316,10 @@ function Participacion({ filas, votaron, total, link, ocupado, iniciar }: Props 
               <tbody>
                 {visibles.map((f) => (
                   <tr key={f.id}>
-                    <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{f.nombre}</td>
+                    <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                      {f.nombre}
+                      {f.repetido && <Repetido />}
+                    </td>
                     <td className="muted tabular" style={{ whiteSpace: "nowrap" }}>
                       •••• {f.digitos}
                     </td>
@@ -498,7 +565,10 @@ function Integrantes({ filas, fechaBorrado }: Props) {
             <tbody>
               {visibles.map((f) => (
                 <tr key={f.id}>
-                  <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{f.nombre}</td>
+                  <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                    {f.nombre}
+                    {f.repetido && <Repetido />}
+                  </td>
                   <td className="tabular" style={{ whiteSpace: "nowrap" }}>
                     {numeros?.[f.id] ?? `•• ••••-${f.digitos}`}
                   </td>
@@ -511,6 +581,14 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                     <Estado estado={f.estado} />
                   </td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <button
+                      className="btn btn--link"
+                      style={{ fontSize: 14, marginRight: 14, color: f.repetido ? "var(--accent-ink)" : undefined, fontWeight: f.repetido ? 700 : undefined }}
+                      disabled={ocupado}
+                      onClick={() => pedirNombre(f, iniciar)}
+                    >
+                      Cambiar nombre
+                    </button>
                     <button className="btn btn--link" style={{ fontSize: 14, marginRight: 14, gap: 6 }} disabled={ocupado} onClick={() => mandar(f.id)}>
                       <WhatsApp style={{ width: 16, height: 16 }} />
                       Mandar link

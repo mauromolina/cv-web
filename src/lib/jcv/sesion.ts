@@ -1,7 +1,7 @@
 // JCV Awards · cookies firmadas (nadie puede inventarse una sin la clave del servidor).
 import "server-only";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const COOKIE_VOTANTE = "jcv_votante"; // quién está votando ahora (dura 1 hora)
 const COOKIE_PANEL = "jcv_panel"; // organizador con la contraseña (dura 12 horas)
@@ -63,6 +63,14 @@ export async function dispositivo(): Promise<string> {
   const anio = 365 * 24 * 3600;
   c.set(COOKIE_DISPOSITIVO, crearToken(nuevo, anio), opciones(anio));
   return nuevo;
+}
+
+// ---- Red ----
+/** Identificador de la red desde la que llega el pedido (la IP, cifrada: no se guarda la IP en sí). */
+export async function red(): Promise<string> {
+  const h = await headers();
+  const ip = h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  return createHmac("sha256", clave()).update(`red:${ip}`).digest("base64url").slice(0, 24);
 }
 
 // ---- Panel ----

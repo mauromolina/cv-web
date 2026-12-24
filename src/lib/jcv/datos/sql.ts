@@ -32,6 +32,12 @@ create table if not exists jcv_elecciones (
   nominado_id text not null,
   primary key (voto_id, terna_id)
 );
+create table if not exists jcv_intentos (
+  clave text primary key,
+  fallos int not null default 0,
+  desde timestamptz not null default now(),
+  bloqueado_hasta timestamptz
+);
 create table if not exists jcv_eventos (
   id bigserial primary key,
   tipo text not null,
@@ -104,6 +110,9 @@ export function crearDatosSql(ej: Ejecutor): Datos {
       }
       return n;
     },
+    async renombrar(id, nombre) {
+      await q(`update jcv_integrantes set nombre = $2 where id = $1`, [id, nombre]);
+    },
     async quitar(id) {
       await q(`delete from jcv_integrantes where id = $1`, [id]);
     },
@@ -124,6 +133,42 @@ export function crearDatosSql(ej: Ejecutor): Datos {
     },
     async limpiarFallos(id) {
       await q(`update jcv_integrantes set fallos = 0, bloqueado_hasta = null where id = $1`, [id]);
+    },
+
+    async registrarIntento(clave, max, minutos, ventana) {
+      await preparar();
+      return ej.transaccion(async (tq) => {
+        // Se asegura la fila y se la traba, así dos intentos al mismo tiempo no se pisan.
+        await tq(`insert into jcv_intentos (clave, fallos, desde) values ($1, 0, now()) on conflict (clave) do nothing`, [clave]);
+        const [f] = await tq(`select fallos, desde, bloqueado_hasta, now() as ahora from jcv_intentos where clave = $1 for update`, [clave]);
+        const ahora = Date.parse(iso(f.ahora)!);
+        const hasta = f.bloqueado_hasta ? Date.parse(iso(f.bloqueado_hasta)!) : null;
+        if (hasta && hasta > ahora) return { bloqueadoHasta: iso(f.bloqueado_hasta) };
+        const reinicia = hasta !== null || Date.parse(iso(f.desde)!) + ventana * 60_000 <= ahora;
+        const fallos = (reinicia ? 0 : Number(f.fallos)) + 1;
+        const [r] = await tq(
+          `update jcv_intentos set
+             fallos = $2::int,
+             desde = case when $3::boolean then now() else desde end,
+             bloqueado_hasta = case when $2::int >= $4::int then now() + make_interval(mins => $5::int) end
+           where clave = $1 returning bloqueado_hasta`,
+          [clave, fallos, reinicia, max, minutos],
+        );
+        return { bloqueadoHasta: iso(r.bloqueado_hasta) };
+      });
+    },
+    async bloqueoDe(claves) {
+      if (!claves.length) return null;
+      const lugares = claves.map((_, i) => `$${i + 1}`).join(", ");
+      const [f] = await q(`select max(bloqueado_hasta) as hasta from jcv_intentos where clave in (${lugares}) and bloqueado_hasta > now()`, claves);
+      return iso(f?.hasta);
+    },
+    async bloqueosActivos() {
+      const [f] = await q(`select count(*)::int as n from jcv_intentos where bloqueado_hasta > now()`);
+      return Number(f?.n ?? 0);
+    },
+    async liberarIntentos() {
+      await q(`delete from jcv_intentos`);
     },
 
     async votos() {
@@ -188,6 +233,7 @@ export function crearDatosSql(ej: Ejecutor): Datos {
       await q(`delete from jcv_integrantes`);
       await q(`delete from jcv_votos`);
       await q(`delete from jcv_eventos`);
+      await q(`delete from jcv_intentos`);
     },
   };
 }

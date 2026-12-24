@@ -2,6 +2,7 @@
 import type { Integrante, Voto } from "@/lib/jcv/datos";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { hora } from "@/lib/jcv/fechas";
+import { claveNombre } from "@/lib/jcv/nombres";
 import type { Fila } from "./Panel";
 
 export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
@@ -15,6 +16,10 @@ export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
   const porDispositivo = new Map<string, string[]>();
   for (const v of vigente.values()) porDispositivo.set(v.dispositivo, [...(porDispositivo.get(v.dispositivo) ?? []), v.integranteId]);
 
+  // Nombres repetidos: en la pantalla de votar se ven iguales y alguien puede elegir el que no es.
+  const cuantos = new Map<string, number>();
+  for (const i of integrantes) cuantos.set(claveNombre(i.nombre), (cuantos.get(claveNombre(i.nombre)) ?? 0) + 1);
+
   return integrantes.map((i) => {
     const v = vigente.get(i.id);
     const otros = v ? (porDispositivo.get(v.dispositivo) ?? []).filter((x) => x !== i.id).map((x) => nombre.get(x) ?? "?") : [];
@@ -26,6 +31,7 @@ export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
       origen: i.origen,
       estado: v ? "voto" : anulado.has(i.id) ? "anulado" : "falta",
       hora: v ? hora(v.hora) : null,
+      repetido: (cuantos.get(claveNombre(i.nombre)) ?? 0) > 1,
       revisar: otros.length ? `Mismo celular que ${otros.join(", ")}` : null,
       bloqueado: bloqueado ? Math.ceil((Date.parse(i.bloqueadoHasta!) - ahora) / 60_000) : null,
     };

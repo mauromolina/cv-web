@@ -6,6 +6,13 @@ import { claveCorrecta, enPanel, iniciarPanel, salirDelPanel } from "@/lib/jcv/s
 import { formatear, leerLista, normalizar, paraWhatsApp, soloDigitos } from "@/lib/jcv/telefono";
 import { linkWhatsApp, LINK_VOTACION } from "@/lib/jcv/config";
 import { TERNAS } from "@/lib/jcv/ternas";
+import { claveNombre, limpiarNombre } from "@/lib/jcv/nombres";
+
+/** Si ya hay otra persona con ese nombre, devuelve el aviso para mostrar. */
+async function avisoRepetido(nombre: string, menosId?: string) {
+  const otros = (await datos().integrantes()).filter((i) => i.id !== menosId && claveNombre(i.nombre) === claveNombre(nombre));
+  return otros.length ? ` Ojo: ya hay otra persona llamada ${nombre}. Cambiale el nombre a una de las dos para que cada uno sepa cuál es el suyo.` : "";
+}
 
 async function exigirPanel() {
   if (!(await enPanel())) throw new Error("Tu sesión del panel se cerró. Recargá la página y volvé a poner la contraseña.");
@@ -43,13 +50,39 @@ export async function desbloquear(integranteId: string) {
 
 export async function agregarPersona(nombre: string, celular: string): Promise<{ ok: boolean; mensaje: string }> {
   await exigirPanel();
-  const n = nombre.trim().replace(/\s+/g, " ");
+  const n = limpiarNombre(nombre);
   const c = normalizar(celular);
   if (n.length < 2) return { ok: false, mensaje: "Poné el nombre y apellido." };
   if (soloDigitos(c).length < 8) return { ok: false, mensaje: "Revisá el celular: tiene que tener código de área y número." };
+  const aviso = await avisoRepetido(n);
   const agregados = await datos().agregar([{ nombre: n, celular: c, origen: "agregado" }]);
   refresh();
-  return agregados ? { ok: true, mensaje: `Listo, ${n} ya puede votar con los dígitos ${c.slice(-4)}.` } : { ok: false, mensaje: "Ese celular ya está en la lista." };
+  return agregados
+    ? { ok: true, mensaje: `Listo, ${n} ya puede votar con los dígitos ${c.slice(-4)}.${aviso}` }
+    : { ok: false, mensaje: "Ese celular ya está en la lista." };
+}
+
+export async function cambiarNombre(integranteId: string, nombre: string): Promise<{ ok: boolean; mensaje: string }> {
+  await exigirPanel();
+  const d = datos();
+  const p = await d.integrante(integranteId);
+  if (!p) return { ok: false, mensaje: "Esa persona ya no está en la lista." };
+  const n = limpiarNombre(nombre);
+  if (n.length < 2) return { ok: false, mensaje: "Poné el nombre y apellido." };
+  if (n.length > 60) return { ok: false, mensaje: "El nombre es muy largo." };
+  await d.renombrar(integranteId, n);
+  await d.registrarEvento("nombre-cambiado", `${p.nombre} → ${n}`);
+  const aviso = await avisoRepetido(n, integranteId);
+  refresh();
+  return { ok: !aviso, mensaje: aviso ? aviso.trim() : `Listo, ahora figura como ${n}.` };
+}
+
+export async function liberarCelulares() {
+  await exigirPanel();
+  const d = datos();
+  await d.liberarIntentos();
+  await d.registrarEvento("celulares-liberados");
+  refresh();
 }
 
 export async function quitarPersona(integranteId: string) {

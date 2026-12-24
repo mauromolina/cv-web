@@ -1,11 +1,19 @@
 "use server";
 // JCV Awards · lo que pasa en el servidor cuando alguien vota. Todo se valida acá, nunca en el celular.
 import { datos } from "@/lib/jcv/datos";
-import { BLOQUEO_MINUTOS, MAX_INTENTOS } from "@/lib/jcv/config";
+import {
+  BLOQUEO_CELULAR_MINUTOS,
+  BLOQUEO_MINUTOS,
+  BLOQUEO_RED_MINUTOS,
+  MAX_INTENTOS,
+  MAX_INTENTOS_CELULAR,
+  MAX_INTENTOS_RED,
+  VENTANA_INTENTOS_MINUTOS,
+} from "@/lib/jcv/config";
 import { TERNAS } from "@/lib/jcv/ternas";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { cuando } from "@/lib/jcv/fechas";
-import { cerrarVotante, dispositivo, iniciarVotante, votanteActual } from "@/lib/jcv/sesion";
+import { cerrarVotante, dispositivo, iniciarVotante, red, votanteActual } from "@/lib/jcv/sesion";
 
 export type ResultadoEntrar =
   | { tipo: "ok"; nombre: string }
@@ -13,10 +21,23 @@ export type ResultadoEntrar =
   | { tipo: "error"; mensaje: string };
 
 const minutosHasta = (iso: string) => Math.max(1, Math.ceil((Date.parse(iso) - Date.now()) / 60_000));
+const enMinutos = (m: number) => {
+  if (m < 60) return m === 1 ? "1 minuto" : `${m} minutos`;
+  const h = Math.round(m / 60);
+  return h === 1 ? "1 hora" : `${h} horas`;
+};
+const BLOQUEO_CELULAR = (iso: string) =>
+  `Hubo demasiados intentos fallidos desde este celular. Probá de nuevo en ${enMinutos(minutosHasta(iso))} o escribile a Fede o Cami.`;
 
 export async function entrar(integranteId: string, digitos: string): Promise<ResultadoEntrar> {
   const d = datos();
   if (!(await d.estado()).votacionAbierta) return { tipo: "error", mensaje: "La votación está cerrada." };
+
+  // Límite por celular y por red, sin importar el nombre: frena a quien prueba números con varios nombres.
+  const celular = `cel:${await dispositivo()}`;
+  const conexion = `red:${await red()}`;
+  const bloqueo = await d.bloqueoDe([celular, conexion]);
+  if (bloqueo) return { tipo: "error", mensaje: BLOQUEO_CELULAR(bloqueo) };
 
   const persona = typeof integranteId === "string" ? await d.integrante(integranteId) : null;
   if (!persona) return { tipo: "error", mensaje: "Elegí tu nombre de la lista." };
@@ -28,6 +49,12 @@ export async function entrar(integranteId: string, digitos: string): Promise<Res
 
   if (typeof digitos !== "string" || !/^\d{4}$/.test(digitos) || digitos !== ultimos4(persona.celular)) {
     const r = await d.registrarFallo(persona.id, MAX_INTENTOS, BLOQUEO_MINUTOS);
+    const [porCelular, porRed] = await Promise.all([
+      d.registrarIntento(celular, MAX_INTENTOS_CELULAR, BLOQUEO_CELULAR_MINUTOS, VENTANA_INTENTOS_MINUTOS),
+      d.registrarIntento(conexion, MAX_INTENTOS_RED, BLOQUEO_RED_MINUTOS, VENTANA_INTENTOS_MINUTOS),
+    ]);
+    const bloqueoNuevo = porCelular.bloqueadoHasta ?? porRed.bloqueadoHasta;
+    if (bloqueoNuevo) return { tipo: "error", mensaje: BLOQUEO_CELULAR(bloqueoNuevo) };
     if (r.bloqueadoHasta) {
       return { tipo: "error", mensaje: `Esos números no coinciden y este nombre quedó bloqueado por ${BLOQUEO_MINUTOS} minutos.` };
     }
@@ -35,8 +62,8 @@ export async function entrar(integranteId: string, digitos: string): Promise<Res
     return { tipo: "error", mensaje: `Esos números no coinciden con los de ${persona.nombre}. ${quedan === 1 ? "Te queda 1 intento" : `Te quedan ${quedan} intentos`}.` };
   }
 
+  // Acertar no borra los fallos del celular ni de la red: si no, alcanzaría con entrar con el nombre propio para seguir probando.
   await d.limpiarFallos(persona.id);
-  await dispositivo(); // le deja a este navegador su identificador, para el aviso de "mismo celular"
 
   const yaVoto = (await d.votos()).find((v) => v.integranteId === persona.id && !v.anulado);
   if (yaVoto) return { tipo: "ya-voto", nombre: persona.nombre, cuando: cuando(yaVoto.hora) };
