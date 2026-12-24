@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { datos, datosListos } from "@/lib/jcv/datos";
 import { enPanel } from "@/lib/jcv/sesion";
-import { TERNAS } from "@/lib/jcv/ternas";
-import { Revelacion, type TernaRevelada } from "./Revelacion";
+import { CATEGORIAS } from "@/lib/jcv/categorias";
+import { Revelacion, type CategoriaRevelada } from "./Revelacion";
 
 export const metadata: Metadata = { title: "JCV Awards · Revelación" };
 
@@ -17,7 +17,7 @@ export default async function RevelacionPage() {
   const [r, estado] = await Promise.all([d.resultados(), d.estado()]);
   await d.registrarEvento("revelacion-abierta");
 
-  const ternas: TernaRevelada[] = TERNAS.map((t) => {
+  const categorias: CategoriaRevelada[] = CATEGORIAS.map((t) => {
     const votos = t.nominados.map((n) => r[t.id]?.[n.id] ?? 0);
     const total = votos.reduce((a, b) => a + b, 0);
     const max = Math.max(...votos);
@@ -33,7 +33,7 @@ export default async function RevelacionPage() {
 
   return (
     <div className="jcv noche">
-      <Revelacion ternas={ternas} mostrarPorcentaje={estado.mostrarPorcentaje} />
+      <Revelacion categorias={categorias} mostrarPorcentaje={estado.mostrarPorcentaje} />
     </div>
   );
 }

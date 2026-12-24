@@ -3,18 +3,18 @@
 // La pantalla se diseñó a 1600×900: las medidas van en "cqw" (1cqw = 16px a ese tamaño) y se adaptan a cualquier proyector.
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import type { Nominado } from "@/lib/jcv/ternas";
+import type { Nominado } from "@/lib/jcv/categorias";
 import { Foto } from "@/components/jcv/Foto";
 
-export type TernaRevelada = { id: string; nombre: string; nominados: Nominado[]; ganadores: Nominado[]; porcentaje: number };
+export type CategoriaRevelada = { id: string; nombre: string; nominados: Nominado[]; ganadores: Nominado[]; porcentaje: number };
 
-type Paso = { tipo: "inicio" } | { tipo: "terna"; i: number } | { tipo: "ganador"; i: number } | { tipo: "fin" };
+type Paso = { tipo: "inicio" } | { tipo: "categoria"; i: number } | { tipo: "ganador"; i: number } | { tipo: "fin" };
 
 const LOGO = "/landing/jcv-logo.png";
 const px = (n: number) => `${n / 16}cqw`; // medida del diseño (px a 1600 de ancho) → cqw
 
-export function Revelacion({ ternas, mostrarPorcentaje }: { ternas: TernaRevelada[]; mostrarPorcentaje: boolean }) {
-  const pasos: Paso[] = [{ tipo: "inicio" }, ...ternas.flatMap((_, i): Paso[] => [{ tipo: "terna", i }, { tipo: "ganador", i }]), { tipo: "fin" }];
+export function Revelacion({ categorias, mostrarPorcentaje }: { categorias: CategoriaRevelada[]; mostrarPorcentaje: boolean }) {
+  const pasos: Paso[] = [{ tipo: "inicio" }, ...categorias.flatMap((_, i): Paso[] => [{ tipo: "categoria", i }, { tipo: "ganador", i }]), { tipo: "fin" }];
   const [n, setN] = useState(0);
   const total = pasos.length;
 
@@ -43,16 +43,16 @@ export function Revelacion({ ternas, mostrarPorcentaje }: { ternas: TernaRevelad
   return (
     <main
       onClick={avanzar}
-      style={{ position: "fixed", inset: 0, background: "#000", display: "grid", placeItems: "center", cursor: "none", userSelect: "none" }}
+      style={{ position: "fixed", inset: 0, background: "var(--jcv-fondo-revelacion)", display: "grid", placeItems: "center", cursor: "none", userSelect: "none" }}
     >
       <div
         key={n}
-        style={{ width: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: "16 / 9", containerType: "inline-size", background: "var(--surface)", position: "relative", overflow: "hidden" }}
+        style={{ width: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: "16 / 9", containerType: "inline-size", background: "var(--fondo-capa), var(--fondo)", position: "relative", overflow: "hidden" }}
       >
-        {paso.tipo === "inicio" && <Inicio total={ternas.length} />}
-        {paso.tipo === "terna" && <PresentarTerna terna={ternas[paso.i]} numero={paso.i + 1} total={ternas.length} />}
+        {paso.tipo === "inicio" && <Inicio total={categorias.length} />}
+        {paso.tipo === "categoria" && <PresentarCategoria categoria={categorias[paso.i]} numero={paso.i + 1} total={categorias.length} />}
         {paso.tipo === "ganador" && (
-          <Ganador terna={ternas[paso.i]} numero={paso.i + 1} ultima={paso.i === ternas.length - 1} mostrarPorcentaje={mostrarPorcentaje} />
+          <Ganador categoria={categorias[paso.i]} numero={paso.i + 1} ultima={paso.i === categorias.length - 1} mostrarPorcentaje={mostrarPorcentaje} />
         )}
         {paso.tipo === "fin" && <Fin />}
       </div>
@@ -63,7 +63,7 @@ export function Revelacion({ ternas, mostrarPorcentaje }: { ternas: TernaRevelad
 function Tecla({ texto }: { texto: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: px(10), color: "var(--on-band-muted)", fontSize: px(15) }}>
-      <span style={{ display: "inline-grid", placeItems: "center", minWidth: px(72), height: px(28), borderRadius: px(8), boxShadow: `inset 0 0 0 ${px(1.5)} #5f8a8f`, fontWeight: 600, fontSize: px(13) }}>Espacio</span>
+      <span style={{ display: "inline-grid", placeItems: "center", minWidth: px(72), height: px(28), borderRadius: px(8), boxShadow: `inset 0 0 0 ${px(1.5)} var(--line-strong)`, fontWeight: 600, fontSize: px(13) }}>Espacio</span>
       {texto}
     </div>
   );
@@ -79,16 +79,17 @@ function Inicio({ total }: { total: number }) {
         JCV Awards<span className="pt rv-cae">.</span>
       </h1>
       <p className="rv-entra" style={{ fontSize: px(32), color: "var(--on-band-muted)", animationDelay: "240ms" }}>
-        {total} ternas · Jóvenes Cristo Viviente
+        {total} categorías · Jóvenes Cristo Viviente
       </p>
       <div style={{ position: "absolute", left: px(64), bottom: px(56) }}>
-        <Tecla texto="empieza con la terna 1" />
+        <Tecla texto="empieza con la categoría 1" />
       </div>
     </div>
   );
 }
 
-function PresentarTerna({ terna, numero, total }: { terna: TernaRevelada; numero: number; total: number }) {
+function PresentarCategoria({ categoria, numero, total }: { categoria: CategoriaRevelada; numero: number; total: number }) {
+  const cant = categoria.nominados.length;
   return (
     <div style={marco}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -97,37 +98,38 @@ function PresentarTerna({ terna, numero, total }: { terna: TernaRevelada; numero
           <span style={{ font: `700 ${px(22)}/1 var(--display)`, letterSpacing: "-0.02em" }}>JCV Awards</span>
         </div>
         <span className="chip" style={{ minHeight: px(40), fontSize: px(17), padding: `0 ${px(18)}` }}>
-          Terna {numero} de {total}
+          Categoría {numero} de {total}
         </span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: px(12) }}>
         <span className="rv-entra" style={{ fontSize: px(24), fontWeight: 500, color: "var(--on-band-muted)" }}>
           Los nominados son
         </span>
-        <h1 className="t-hero rv-entra" style={{ fontSize: px(104), animationDelay: "100ms" }}>
-          {terna.nombre}
+        <h1 className="t-hero rv-entra" style={{ fontSize: px(cant > 5 ? 88 : 104), animationDelay: "100ms" }}>
+          {categoria.nombre}
           <span className="pt">.</span>
         </h1>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${terna.nominados.length}, minmax(0, 1fr))`, gap: px(32) }}>
-        {terna.nominados.map((nom, k) => (
-          <div key={nom.id} className="rv-entra" style={{ display: "flex", flexDirection: "column", gap: px(16), animationDelay: `${300 + k * 220}ms` }}>
-            <Foto src={nom.foto} nombre={nom.nombre} radio={px(24)} fontSize={px(96)} className="rv-foto" />
-            <span className="t-2" style={{ fontSize: px(32) }}>
+      {/* Todos en una fila: de 3 a 8 nominados. Las fotos son verticales y se achican cuantos más son. */}
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${cant}, minmax(0, 1fr))`, gap: px(cant > 5 ? 20 : 32), alignItems: "start", alignContent: "end" }}>
+        {categoria.nominados.map((nom, k) => (
+          <div key={nom.id} className="rv-entra" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: px(14), animationDelay: `${300 + k * (cant > 5 ? 160 : 220)}ms` }}>
+            <Foto src={nom.foto} nombre={nom.nombre} radio={px(cant > 5 ? 18 : 24)} fontSize={px(cant > 5 ? 56 : 88)} className="rv-foto" style={{ height: "auto", aspectRatio: "4 / 5", maxHeight: px(340) }} />
+            <span className="t-2" style={{ fontSize: px(cant > 6 ? 24 : cant > 5 ? 27 : 32), overflowWrap: "anywhere" }}>
               {nom.nombre}
             </span>
           </div>
         ))}
       </div>
-      <div style={{ marginTop: "auto" }}>
+      <div>
         <Tecla texto="revela al ganador" />
       </div>
     </div>
   );
 }
 
-function Ganador({ terna, numero, ultima, mostrarPorcentaje }: { terna: TernaRevelada; numero: number; ultima: boolean; mostrarPorcentaje: boolean }) {
-  const g = terna.ganadores;
+function Ganador({ categoria, numero, ultima, mostrarPorcentaje }: { categoria: CategoriaRevelada; numero: number; ultima: boolean; mostrarPorcentaje: boolean }) {
+  const g = categoria.ganadores;
   const empate = g.length > 1;
   const titulo = g.length === 0 ? "Sin votos" : g.map((x) => x.nombre).join(" y ");
   return (
@@ -140,7 +142,7 @@ function Ganador({ terna, numero, ultima, mostrarPorcentaje }: { terna: TernaRev
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: px(32) }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span className="chip" style={{ minHeight: px(40), fontSize: px(17), padding: `0 ${px(18)}` }}>
-            Terna {numero} · {terna.nombre}
+            Categoría {numero} · {categoria.nombre}
           </span>
           <Image src={LOGO} alt="Jóvenes CV" width={48} height={48} style={{ width: px(48), height: px(48) }} />
         </div>
@@ -157,15 +159,15 @@ function Ganador({ terna, numero, ultima, mostrarPorcentaje }: { terna: TernaRev
           <div className="rv-entra" style={{ display: "flex", flexDirection: "column", gap: px(12), maxWidth: px(560), animationDelay: "900ms" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: px(17) }}>
               <span style={{ fontWeight: 600 }}>{empate ? "Cada uno" : g[0].nombre}</span>
-              <span className="muted">{terna.porcentaje}% de los votos</span>
+              <span className="muted">{categoria.porcentaje}% de los votos</span>
             </div>
             <div className="barra" style={{ height: px(10) }}>
-              <span className="rv-barra" style={{ width: `${terna.porcentaje}%` }} />
+              <span className="rv-barra" style={{ width: `${categoria.porcentaje}%` }} />
             </div>
           </div>
         )}
         <div style={{ marginTop: "auto" }}>
-          <Tecla texto={ultima ? "termina" : `pasa a la terna ${numero + 1}`} />
+          <Tecla texto={ultima ? "termina" : `pasa a la categoría ${numero + 1}`} />
         </div>
       </div>
     </div>

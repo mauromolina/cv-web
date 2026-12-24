@@ -1,12 +1,49 @@
-/* JCV Awards · tokens del Design System de Cristo Viviente en dos temas:
-   Claro (panel) y Noche (votar y revelación). Todo vive dentro de .jcv para no tocar el resto de la web. */
+/* JCV Awards · ESTÉTICA EN UN SOLO LUGAR
+   ─────────────────────────────────────────────────────────────────────────────────────────────
+   Para cambiar la estética (por ejemplo, a la de vidrio / acrílico con azules y violetas del evento)
+   alcanza con tocar este bloque: paleta, fondos y superficies. Las pantallas usan solo estos nombres.
+   Hoy tiene la marca de Cristo Viviente (petróleo y turquesa).
+   El color de la barra del navegador en el celular está en src/lib/jcv/tema.ts (que coincida con --jcv-fondo-noche).
+   Todo vive dentro de .jcv o de páginas que lo tienen, para no tocar el resto de la web. */
+:root:has(.jcv) {
+  /* 1. Paleta base */
+  --jcv-petroleo: #064c53;
+  --jcv-petroleo-profundo: #043a40;
+  --jcv-turquesa: #009dad;
+  --jcv-turquesa-tinta: #007a86;
+  --jcv-brillo: #4dd4e1;
+  --jcv-brillo-hover: #7ee2eb;
+  --jcv-noche: #021f23;
+  --jcv-noche-hundida: #032d32;
+  --jcv-claro: #f8f9fa;
+  --jcv-blanco: #fff;
+  --jcv-peligro: #b3261e;
+  --jcv-peligro-noche: #ffb4ab;
+
+  /* 2. Fondos de página */
+  --jcv-fondo-noche: var(--jcv-noche); /* color liso detrás de votar y revelación (y al estirar la pantalla) */
+  --jcv-fondo-noche-capa: none; /* capa encima del color: un degradado, esferitas, una imagen… */
+  --jcv-fondo-claro: var(--jcv-claro); /* panel */
+  --jcv-fondo-revelacion: #000; /* bandas alrededor del 16:9 en el proyector */
+}
+
+/* 3. Tema Claro (panel) */
 .jcv {
-  --petroleo: #064c53; --petroleo-profundo: #043a40; --turquesa: #009dad; --brillo: #4dd4e1;
-  --surface: #f8f9fa; --surface-raised: #fff; --surface-sunken: #d6e0e0; --band: #043a40;
-  --ink: #242424; --ink-muted: #4e5f61; --accent: #009dad; --accent-ink: #007a86;
-  --action: #064c53; --action-hover: #043a40; --on-action: #fff;
-  --on-band: #fff; --on-band-muted: #a9c4c6; --line: #c9d6d7; --line-strong: #7e9497; --focus: #007a86;
-  --material: rgba(248, 249, 250, 0.72); --peligro: #b3261e;
+  --petroleo: var(--jcv-petroleo); --petroleo-profundo: var(--jcv-petroleo-profundo); --turquesa: var(--jcv-turquesa); --brillo: var(--jcv-brillo);
+  --fondo: var(--jcv-fondo-claro); --fondo-capa: none;
+  --surface: var(--jcv-claro); --surface-raised: var(--jcv-blanco); --surface-sunken: #d6e0e0; --band: var(--jcv-petroleo-profundo);
+  --ink: #242424; --ink-muted: #4e5f61; --accent: var(--jcv-turquesa); --accent-ink: var(--jcv-turquesa-tinta);
+  --action: var(--jcv-petroleo); --action-hover: var(--jcv-petroleo-profundo); --on-action: var(--jcv-blanco);
+  --on-band: var(--jcv-blanco); --on-band-muted: #a9c4c6; --line: #c9d6d7; --line-strong: #7e9497; --focus: var(--jcv-turquesa-tinta);
+  --material: rgba(248, 249, 250, 0.72); --peligro: var(--jcv-peligro); --peligro-hover: #8c1d18; --on-peligro: var(--jcv-blanco);
+  --brillo-hover: var(--jcv-brillo-hover); --on-brillo: var(--jcv-petroleo-profundo);
+  --aviso-fondo: rgba(179, 38, 30, 0.1); --ghost-hover: rgba(127, 150, 152, 0.14);
+  --nota-fondo: #fff4d6; --nota-tinta: #5c4400; /* avisos amarillos del panel (datos de prueba, nombres repetidos) */
+  --chip-destacado: #c9ecef; /* "Agregado" en Integrantes */
+  --velo-foto: linear-gradient(to top, rgba(2, 31, 35, 0.62), rgba(2, 31, 35, 0)); /* sombra sobre la foto de "Votaste" */
+  /* Superficies (tarjetas, opciones de voto, fotos). Para vidrio: fondo semitransparente + desenfoque + borde claro. */
+  --superficie-borde: transparent;
+  --superficie-desenfoque: none;
   --shadow-card: 0 1px 2px rgba(4, 58, 64, 0.06), 0 8px 24px rgba(4, 58, 64, 0.08);
   --shadow-float: 0 2px 6px rgba(4, 58, 64, 0.08), 0 24px 48px -12px rgba(4, 58, 64, 0.22);
   --r-sm: 12px; --r-md: 16px; --r-lg: 24px; --r-pill: 100px;
@@ -14,19 +51,25 @@
   --display: var(--font-inter-display), var(--font-inter), system-ui, sans-serif;
   --text: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  min-height: 100dvh; background: var(--surface); color: var(--ink);
+  min-height: 100dvh; background: var(--fondo-capa), var(--fondo); color: var(--ink);
   font-family: var(--text); font-size: 17px; line-height: 1.5; letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
-.jcv.noche {
-  --surface: #021f23; --surface-raised: #043a40; --surface-sunken: #032d32; --band: #064c53;
-  --ink: #eef4f4; --ink-muted: #a9c4c6; --accent: #4dd4e1; --accent-ink: #4dd4e1;
-  --action: #4dd4e1; --action-hover: #7ee2eb; --on-action: #043a40;
-  --line: #0d4a52; --line-strong: #5f8a8f; --focus: #4dd4e1; --material: rgba(2, 31, 35, 0.72); --peligro: #ffb4ab;
+
+/* 4. Tema Noche (votar, revelación y bloques oscuros dentro del panel con class="noche") */
+.jcv.noche, .jcv .noche {
+  --fondo: var(--jcv-fondo-noche); --fondo-capa: var(--jcv-fondo-noche-capa);
+  --surface: var(--jcv-noche); --surface-raised: var(--jcv-petroleo-profundo); --surface-sunken: var(--jcv-noche-hundida); --band: var(--jcv-petroleo);
+  --ink: #eef4f4; --ink-muted: #a9c4c6; --accent: var(--jcv-brillo); --accent-ink: var(--jcv-brillo);
+  --action: var(--jcv-brillo); --action-hover: var(--jcv-brillo-hover); --on-action: var(--jcv-petroleo-profundo);
+  --line: #0d4a52; --line-strong: #5f8a8f; --focus: var(--jcv-brillo); --material: rgba(2, 31, 35, 0.72); --peligro: var(--jcv-peligro-noche);
+  --aviso-fondo: rgba(255, 180, 171, 0.1);
   --shadow-card: 0 0 0 1px rgba(77, 212, 225, 0.08);
   --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(77, 212, 225, 0.1);
+  color: var(--ink);
   color-scheme: dark;
 }
+.jcv .noche { background: var(--surface-raised); }
 .jcv *, .jcv *::before, .jcv *::after { box-sizing: border-box; }
 .jcv h1, .jcv h2, .jcv h3, .jcv p { margin: 0; }
 .jcv a { color: var(--accent-ink); }
@@ -61,17 +104,17 @@
 .jcv .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .jcv .btn--lg { min-height: 56px; padding: 0 28px; font-size: 17px; }
 .jcv .btn--ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
-.jcv .btn--glow { background: var(--brillo); color: var(--petroleo-profundo); }
+.jcv .btn--glow { background: var(--brillo); color: var(--on-brillo); }
 .jcv .btn--icono { width: 44px; padding: 0; }
 .jcv .btn--link { background: none; min-height: 36px; padding: 0; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
 .jcv .btn--link.apagado { color: var(--ink-muted); }
-.jcv .btn--peligro { background: var(--peligro); color: #fff; }
+.jcv .btn--peligro { background: var(--peligro); color: var(--on-peligro); }
 @media (hover: hover) and (pointer: fine) {
   .jcv .btn:hover:not(:disabled) { background: var(--action-hover); }
-  .jcv .btn--ghost:hover:not(:disabled) { background: rgba(127, 150, 152, 0.14); }
-  .jcv .btn--glow:hover:not(:disabled) { background: #7ee2eb; }
+  .jcv .btn--ghost:hover:not(:disabled) { background: var(--ghost-hover); }
+  .jcv .btn--glow:hover:not(:disabled) { background: var(--brillo-hover); }
   .jcv .btn--link:hover:not(:disabled) { background: none; color: var(--ink); }
-  .jcv .btn--peligro:hover:not(:disabled) { background: #8c1d18; }
+  .jcv .btn--peligro:hover:not(:disabled) { background: var(--peligro-hover); }
 }
 
 /* Chips */
@@ -85,7 +128,7 @@
 @keyframes jcv-latido { 50% { transform: scale(0.6); opacity: 0.55; } }
 
 /* Piezas */
-.jcv .card { background: var(--surface-raised); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+.jcv .card { background: var(--surface-raised); border-radius: var(--r-lg); box-shadow: var(--shadow-card); border: 1px solid var(--superficie-borde); backdrop-filter: var(--superficie-desenfoque); -webkit-backdrop-filter: var(--superficie-desenfoque); }
 .jcv .campo { display: flex; flex-direction: column; gap: 8px; }
 .jcv .campo label, .jcv .campo .etiqueta { font-size: 15px; font-weight: 600; }
 .jcv .input { width: 100%; min-height: 52px; padding: 0 16px; border-radius: var(--r-sm); border: 1.5px solid var(--line-strong); background: var(--surface-sunken); color: var(--ink); font: 500 17px/1.2 var(--text); }
@@ -93,15 +136,14 @@
 .jcv .input:focus { outline: none; border-color: var(--accent); }
 .jcv .digito { width: 56px; height: 64px; border-radius: var(--r-sm); border: 1.5px solid var(--line-strong); background: var(--surface-sunken); color: var(--ink); font: 800 28px/1 var(--display); text-align: center; }
 .jcv .digito:focus { outline: none; border-color: var(--accent); }
-.jcv .aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(179, 38, 30, 0.1); color: var(--peligro); font-size: 15px; font-weight: 500; }
-.jcv.noche .aviso { background: rgba(255, 180, 171, 0.1); }
+.jcv .aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); background: var(--aviso-fondo); color: var(--peligro); font-size: 15px; font-weight: 500; }
 .jcv .ok { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-sunken); font-size: 15px; font-weight: 500; }
 
-.jcv .opcion { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border-radius: var(--r-md); background: var(--surface-raised); border: 1.5px solid transparent; color: var(--ink); text-align: left; cursor: pointer; transition: border-color 200ms ease, background-color 200ms ease, transform 120ms var(--ease-out); }
+.jcv .opcion { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border-radius: var(--r-md); background: var(--surface-raised); border: 1.5px solid var(--superficie-borde); backdrop-filter: var(--superficie-desenfoque); -webkit-backdrop-filter: var(--superficie-desenfoque); color: var(--ink); text-align: left; cursor: pointer; transition: border-color 200ms ease, background-color 200ms ease, transform 120ms var(--ease-out); }
 .jcv .opcion:active { transform: scale(0.98); }
 .jcv .opcion[aria-checked="true"] { border-color: var(--accent); background: var(--surface-sunken); }
 .jcv .radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; display: grid; place-items: center; color: transparent; }
-.jcv .opcion[aria-checked="true"] .radio { border-color: var(--accent); background: var(--accent); color: var(--petroleo-profundo); }
+.jcv .opcion[aria-checked="true"] .radio { border-color: var(--accent); background: var(--accent); color: var(--on-action); }
 .jcv .foto { flex: none; border-radius: var(--r-md); background: var(--surface-sunken); color: var(--ink-muted); display: grid; place-items: center; overflow: hidden; font-family: var(--display); font-weight: 800; }
 .jcv .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
@@ -128,9 +170,12 @@
   .jcv .barra > span { transition: none; }
 }
 
+/* Botones de abajo que quedan siempre a mano aunque la lista sea larga (votar con 8 nominados) */
+.jcv .pie-fijo { position: sticky; bottom: 0; margin-top: auto; margin-bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); padding: 16px 0 calc(28px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--surface) 75%, transparent); }
+
 /* Que el fondo no se vea blanco al estirar la pantalla en el celular */
-body:has(.jcv.noche) { background: #021f23; }
-body:has(.jcv:not(.noche)) { background: #f8f9fa; }
+body:has(.jcv.noche) { background: var(--jcv-fondo-noche); }
+body:has(.jcv:not(.noche)) { background: var(--jcv-fondo-claro); }
 
 /* Revelación (16:9, medidas en cqw: 1cqw = 16px a 1600 de ancho) */
 .jcv .rv-foto { width: 100%; height: 18.75cqw; background: var(--surface-raised); }

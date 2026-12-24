@@ -10,7 +10,7 @@ import {
   MAX_INTENTOS_RED,
   VENTANA_INTENTOS_MINUTOS,
 } from "@/lib/jcv/config";
-import { TERNAS } from "@/lib/jcv/ternas";
+import { CATEGORIAS } from "@/lib/jcv/categorias";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { cuando } from "@/lib/jcv/fechas";
 import { cerrarVotante, dispositivo, iniciarVotante, red, votanteActual } from "@/lib/jcv/sesion";
@@ -85,9 +85,9 @@ export async function enviarVotos(elecciones: Record<string, string>): Promise<R
   if (!persona) return { tipo: "error", mensaje: "Tu nombre ya no está en la lista. Hablá con un organizador.", volver: true };
   if (!(await d.estado()).votacionAbierta) return { tipo: "error", mensaje: "La votación está cerrada." };
 
-  // Una elección válida por cada terna, y nada más.
+  // Una elección válida por cada categoría, y nada más.
   const limpias: Record<string, string> = {};
-  for (const t of TERNAS) {
+  for (const t of CATEGORIAS) {
     const n = elecciones?.[t.id];
     if (!t.nominados.some((x) => x.id === n)) return { tipo: "error", mensaje: `Te falta elegir en ${t.nombre}.` };
     limpias[t.id] = n;

@@ -1,8 +1,8 @@
 "use client";
-// JCV Awards · el recorrido del que vota: entrar → una pantalla por terna → revisar → "Votaste".
+// JCV Awards · el recorrido del que vota: entrar → una pantalla por categoría → revisar → "Votaste".
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import type { Terna } from "@/lib/jcv/ternas";
+import type { Categoria } from "@/lib/jcv/categorias";
 import { linkWhatsApp } from "@/lib/jcv/config";
 import { Foto } from "@/components/jcv/Foto";
 import { Check, Flecha, Info, Volver, WhatsApp } from "@/components/jcv/Iconos";
@@ -11,7 +11,7 @@ import { entrar, enviarVotos, salir } from "./acciones";
 type Props = {
   abierta: boolean;
   nombres: { id: string; nombre: string }[];
-  ternas: Terna[];
+  categorias: Categoria[];
   sigueComo: string | null;
   cierre: string;
   ceremonia: string;
@@ -23,7 +23,7 @@ type Props = {
 
 type Pantalla =
   | { p: "entrar" }
-  | { p: "terna"; i: number }
+  | { p: "categoria"; i: number }
   | { p: "revisar" }
   | { p: "listo"; nombre: string }
   | { p: "ya-voto"; nombre: string; cuando: string };
@@ -32,8 +32,8 @@ const GUARDADO = "jcv-elecciones";
 const LOGO = "/landing/jcv-logo.png";
 
 export function Votacion(props: Props) {
-  const { ternas } = props;
-  const [pantalla, setPantalla] = useState<Pantalla>(props.sigueComo ? { p: "terna", i: 0 } : { p: "entrar" });
+  const { categorias } = props;
+  const [pantalla, setPantalla] = useState<Pantalla>(props.sigueComo ? { p: "categoria", i: 0 } : { p: "entrar" });
   const [nombre, setNombre] = useState(props.sigueComo ?? "");
   const [elecciones, setElecciones] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export function Votacion(props: Props) {
             setNombre(r.nombre);
             if (r.tipo === "ya-voto") return setPantalla({ p: "ya-voto", nombre: r.nombre, cuando: r.cuando });
             setElecciones({});
-            setPantalla({ p: "terna", i: 0 });
+            setPantalla({ p: "categoria", i: 0 });
           })
         }
         error={error}
@@ -80,23 +80,23 @@ export function Votacion(props: Props) {
       />
     );
 
-  if (pantalla.p === "terna") {
+  if (pantalla.p === "categoria") {
     const i = pantalla.i;
-    const t = ternas[i];
+    const t = categorias[i];
     return (
-      <VotarTerna
+      <VotarCategoria
         key={t.id}
-        terna={t}
+        categoria={t}
         numero={i + 1}
-        total={ternas.length}
+        total={categorias.length}
         elegido={elecciones[t.id]}
         onElegir={(n) => setElecciones((e) => ({ ...e, [t.id]: n }))}
         onAnterior={() => {
-          if (i > 0) return setPantalla({ p: "terna", i: i - 1 });
+          if (i > 0) return setPantalla({ p: "categoria", i: i - 1 });
           void salir();
           setPantalla({ p: "entrar" });
         }}
-        onSiguiente={() => setPantalla(i + 1 < ternas.length ? { p: "terna", i: i + 1 } : { p: "revisar" })}
+        onSiguiente={() => setPantalla(i + 1 < categorias.length ? { p: "categoria", i: i + 1 } : { p: "revisar" })}
       />
     );
   }
@@ -104,12 +104,12 @@ export function Votacion(props: Props) {
   if (pantalla.p === "revisar")
     return (
       <Revisar
-        ternas={ternas}
+        categorias={categorias}
         elecciones={elecciones}
         nombre={nombre}
         error={error}
         enviando={enviando}
-        onCambiar={(i) => setPantalla({ p: "terna", i })}
+        onCambiar={(i) => setPantalla({ p: "categoria", i })}
         onEnviar={() =>
           iniciar(async () => {
             setError(null);
@@ -202,7 +202,7 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
         <h1 className="t-hero" style={{ fontSize: "clamp(52px, 16vw, 72px)" }}>
           JCV Awards<span className="pt">.</span>
         </h1>
-        <p className="lead muted">Elegí a tu favorito en cada terna. Es un voto por persona y es secreto.</p>
+        <p className="lead muted">Elegí a tu favorito en cada categoría. Es un voto por persona y es secreto.</p>
       </div>
 
       <form
@@ -336,7 +336,7 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
   );
 }
 
-/* ---------------- Una terna ---------------- */
+/* ---------------- Una categoría ---------------- */
 
 function Encabezado({ titulo, progreso, onVolver, total, actual }: { titulo: string; progreso: number; onVolver: () => void; total: number; actual: number }) {
   return (
@@ -357,21 +357,23 @@ function Encabezado({ titulo, progreso, onVolver, total, actual }: { titulo: str
   );
 }
 
-function VotarTerna({ terna, numero, total, elegido, onElegir, onAnterior, onSiguiente }: { terna: Terna; numero: number; total: number; elegido?: string; onElegir: (id: string) => void; onAnterior: () => void; onSiguiente: () => void }) {
+function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterior, onSiguiente }: { categoria: Categoria; numero: number; total: number; elegido?: string; onElegir: (id: string) => void; onAnterior: () => void; onSiguiente: () => void }) {
+  // De 6 nominados para arriba, la lista se achica un poco para que entre mejor en el celular.
+  const muchos = categoria.nominados.length > 5;
   return (
     <main className="movil entra">
-      <Encabezado titulo={`Terna ${numero} de ${total}`} progreso={(numero / (total + 1)) * 100} actual={numero} total={total} onVolver={onAnterior} />
+      <Encabezado titulo={`Categoría ${numero} de ${total}`} progreso={(numero / (total + 1)) * 100} actual={numero} total={total} onVolver={onAnterior} />
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <h1 className="t-1" style={{ fontSize: 40 }}>
-          {terna.nombre}
+          {categoria.nombre}
           <span className="pt">.</span>
         </h1>
         <p className="small muted">Tocá a tu favorito. Podés cambiarlo antes de enviar.</p>
       </div>
-      <div role="radiogroup" aria-label="Nominados" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {terna.nominados.map((n) => (
-          <button key={n.id} type="button" className="opcion" role="radio" aria-checked={elegido === n.id} onClick={() => onElegir(n.id)}>
-            <Foto src={n.foto} nombre={n.nombre} size={72} fontSize={22} />
+      <div role="radiogroup" aria-label="Nominados" style={{ display: "flex", flexDirection: "column", gap: muchos ? 8 : 12 }}>
+        {categoria.nominados.map((n) => (
+          <button key={n.id} type="button" className="opcion" role="radio" aria-checked={elegido === n.id} onClick={() => onElegir(n.id)} style={muchos ? { padding: 10 } : undefined}>
+            <Foto src={n.foto} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
             <span className="t-3" style={{ flex: 1 }}>
               {n.nombre}
             </span>
@@ -381,7 +383,7 @@ function VotarTerna({ terna, numero, total, elegido, onElegir, onAnterior, onSig
           </button>
         ))}
       </div>
-      <div style={{ marginTop: "auto", display: "flex", gap: 10 }}>
+      <div className="pie-fijo" style={{ display: "flex", gap: 10 }}>
         <button type="button" className="btn btn--ghost btn--lg" style={{ flex: 1 }} onClick={onAnterior}>
           Anterior
         </button>
@@ -396,11 +398,11 @@ function VotarTerna({ terna, numero, total, elegido, onElegir, onAnterior, onSig
 
 /* ---------------- Revisar ---------------- */
 
-function Revisar({ ternas, elecciones, nombre, error, enviando, onCambiar, onEnviar }: { ternas: Terna[]; elecciones: Record<string, string>; nombre: string; error: string | null; enviando: boolean; onCambiar: (i: number) => void; onEnviar: () => void }) {
-  const falta = ternas.findIndex((t) => !elecciones[t.id]);
+function Revisar({ categorias, elecciones, nombre, error, enviando, onCambiar, onEnviar }: { categorias: Categoria[]; elecciones: Record<string, string>; nombre: string; error: string | null; enviando: boolean; onCambiar: (i: number) => void; onEnviar: () => void }) {
+  const falta = categorias.findIndex((t) => !elecciones[t.id]);
   return (
     <main className="movil entra" style={{ gap: 20 }}>
-      <Encabezado titulo="Último paso" progreso={100} actual={ternas.length} total={ternas.length} onVolver={() => onCambiar(ternas.length - 1)} />
+      <Encabezado titulo="Último paso" progreso={100} actual={categorias.length} total={categorias.length} onVolver={() => onCambiar(categorias.length - 1)} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <h1 className="t-1" style={{ fontSize: 40 }}>
           Revisá tus votos<span className="pt">.</span>
@@ -408,13 +410,13 @@ function Revisar({ ternas, elecciones, nombre, error, enviando, onCambiar, onEnv
         <p className="small muted">Votando como {nombre}.</p>
       </div>
       <ul className="card" style={{ listStyle: "none", margin: 0, padding: "4px 16px" }}>
-        {ternas.map((t, i) => {
+        {categorias.map((t, i) => {
           const n = t.nominados.find((x) => x.id === elecciones[t.id]);
           return (
-            <li key={t.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: i < ternas.length - 1 ? "1px solid var(--line)" : 0 }}>
+            <li key={t.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: i < categorias.length - 1 ? "1px solid var(--line)" : 0 }}>
               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                 <span className="cap muted">
-                  Terna {i + 1} · {t.nombre}
+                  Categoría {i + 1} · {t.nombre}
                 </span>
                 <span style={{ fontWeight: 600, fontSize: 17, color: n ? undefined : "var(--peligro)" }}>{n?.nombre ?? "Sin elegir"}</span>
               </div>
@@ -434,7 +436,7 @@ function Revisar({ ternas, elecciones, nombre, error, enviando, onCambiar, onEnv
       <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
         {falta >= 0 ? (
           <button type="button" className="btn btn--lg" style={{ width: "100%" }} onClick={() => onCambiar(falta)}>
-            Te falta elegir en la terna {falta + 1}
+            Te falta elegir en la categoría {falta + 1}
           </button>
         ) : (
           <button type="button" className="btn btn--lg" style={{ width: "100%" }} disabled={enviando} onClick={onEnviar}>
@@ -456,9 +458,9 @@ function Listo({ nombre, ceremonia, lugar }: { nombre: string; ceremonia: string
     <main className="movil entra" style={{ paddingTop: 24 }}>
       <div style={{ position: "relative", height: 260, borderRadius: 24, overflow: "hidden", flex: "none" }}>
         <Image src="/landing/jovenes/09.jpg" alt="Chicos de Jóvenes CV sonriendo en una reunión" fill sizes="480px" style={{ objectFit: "cover", objectPosition: "center 30%" }} priority />
-        <div style={{ position: "absolute", inset: "auto 0 0 0", height: "60%", background: "linear-gradient(to top, rgba(2,31,35,.62), rgba(2,31,35,0))" }} />
+        <div style={{ position: "absolute", inset: "auto 0 0 0", height: "60%", background: "var(--velo-foto)" }} />
         <div style={{ position: "absolute", left: 16, bottom: 16, width: 56, height: 56, borderRadius: "50%", background: "var(--brillo)", display: "grid", placeItems: "center" }}>
-          <Check style={{ width: 28, height: 28, color: "#043a40", strokeWidth: 2.5 }} />
+          <Check style={{ width: 28, height: 28, color: "var(--on-brillo)", strokeWidth: 2.5 }} />
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -489,7 +491,7 @@ function YaVoto({ nombre, cuando, whatsapp, onOtroNombre }: { nombre: string; cu
         <Image src={LOGO} alt="Jóvenes CV" width={40} height={40} />
         <span style={{ fontWeight: 600, fontSize: 15 }}>JCV Awards</span>
       </div>
-      <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#043a40", display: "grid", placeItems: "center", marginTop: 40 }}>
+      <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--surface-raised)", display: "grid", placeItems: "center", marginTop: 40 }}>
         <Info style={{ width: 30, height: 30, color: "var(--brillo)" }} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

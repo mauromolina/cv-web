@@ -1,1 +1,5 @@
-Fotos de los nominados (JPG). Ver src/app/jcv-awards/LEEME.md.
+Fotos de los nominados (JPG), una por persona.
+Nombre del archivo: el nombre del nominado en minúscula, sin tildes y con guiones.
+Ejemplos: demian.jpg, moira-y-demian.jpg, sofia-almiron.jpg, ludmila-diakovsky.jpg.
+Mejor verticales (4:5), con la cara centrada. Si falta una, se ven las iniciales.
+Ver src/app/jcv-awards/LEEME.md.

@@ -4,13 +4,15 @@ Tres páginas, ninguna aparece en Google (`noindex`):
 
 | Página | Para qué | Tema |
 |---|---|---|
-| `/jcv-awards` | Votar: nombre + últimos 4 dígitos → una pantalla por terna → revisar → enviar | Noche |
+| `/jcv-awards` | Votar: nombre + últimos 4 dígitos → una pantalla por categoría → revisar → enviar | Noche |
 | `/jcv-awards/panel` | Organizadores, con contraseña: Participación, Integrantes, Resultados | Claro |
 | `/jcv-awards/revelacion` | Proyectar en la ceremonia (16:9). Solo con la sesión del panel abierta | Noche |
 
 ## Qué cambiar antes de publicar
 
-- **Ternas y nominados:** `src/lib/jcv/ternas.ts`. Hoy son de prueba ("Terna 1…6", "Nominado 1…3"). No cambies los `id` una vez que empezó la votación.
+- **Categorías y nominados:** `src/lib/jcv/categorias.ts`. Son las 6 reales (de 5 a 8 nominados cada una). Los `id` salen del nombre: una vez que empezó la votación no cambies nombres (ver el comentario del archivo).
+- **Fotos de los nominados:** `public/jcv-awards/nominados/<nombre-sin-tildes-con-guiones>.jpg` (ej. `moira-y-demian.jpg`, `sofia-almiron.jpg`). Una foto por persona sirve para todas sus categorías. Si falta, se ven las iniciales.
+- **Estética (colores, fondos, superficies):** todo en el primer bloque de `src/styles/jcv.css` (más el color de la barra del navegador en `src/lib/jcv/tema.ts`). Para pasar a la estética de vidrio del evento alcanza con cambiar ese bloque: `--jcv-fondo-noche-capa` para el degradado o las esferitas, y `--superficie-borde` / `--superficie-desenfoque` para que tarjetas y opciones parezcan vidrio.
 - **Fotos de los nominados:** en `public/jcv-awards/nominados/` (JPG, cuadradas o verticales) y la ruta en el campo `foto` de cada nominado. Sin foto se ven las iniciales.
 - **Número de Fede, cierre y ceremonia:** `src/lib/jcv/config.ts` (todo lo que está entre [corchetes]).
 
@@ -53,7 +55,7 @@ Panel → Integrantes → "Pegar lista del grupo": una persona por renglón, nom
 
 1. Abrí el panel en la compu del proyector y tocá **Abrir revelación**.
 2. Tecla `F`: pantalla completa. **Espacio** (o flecha derecha, o un clic): avanza. Flecha izquierda: vuelve.
-3. Cada terna: primero presenta a los nominados, después el ganador. Si hay empate lo dice.
+3. Cada categoría: primero presenta a los nominados (de 5 a 8, en una fila), después el ganador. Si hay empate lo dice.
 4. El porcentaje del ganador se puede ocultar desde el panel (pestaña Resultados).
 
 ## Después (7 días después de la ceremonia)

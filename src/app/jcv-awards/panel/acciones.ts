@@ -5,7 +5,7 @@ import { datos } from "@/lib/jcv/datos";
 import { claveCorrecta, enPanel, iniciarPanel, salirDelPanel } from "@/lib/jcv/sesion";
 import { formatear, leerLista, normalizar, paraWhatsApp, soloDigitos } from "@/lib/jcv/telefono";
 import { linkWhatsApp, LINK_VOTACION } from "@/lib/jcv/config";
-import { TERNAS } from "@/lib/jcv/ternas";
+import { CATEGORIAS } from "@/lib/jcv/categorias";
 import { claveNombre, limpiarNombre } from "@/lib/jcv/nombres";
 
 /** Si ya hay otra persona con ese nombre, devuelve el aviso para mostrar. */
@@ -136,16 +136,16 @@ export async function cambiarPorcentaje(mostrar: boolean) {
   refresh();
 }
 
-export type ResultadoTerna = { id: string; nombre: string; total: number; nominados: { id: string; nombre: string; votos: number }[] };
+export type ResultadoCategoria = { id: string; nombre: string; total: number; nominados: { id: string; nombre: string; votos: number }[] };
 
 /** Abre los resultados antes de la ceremonia. Queda registrado. */
-export async function verResultados(): Promise<ResultadoTerna[]> {
+export async function verResultados(): Promise<ResultadoCategoria[]> {
   await exigirPanel();
   const d = datos();
   await d.registrarEvento("resultados-vistos");
   const r = await d.resultados();
   refresh();
-  return TERNAS.map((t) => {
+  return CATEGORIAS.map((t) => {
     const nominados = t.nominados.map((n) => ({ id: n.id, nombre: n.nombre, votos: r[t.id]?.[n.id] ?? 0 })).sort((a, b) => b.votos - a.votos);
     return { id: t.id, nombre: t.nombre, total: nominados.reduce((s, n) => s + n.votos, 0), nominados };
   });

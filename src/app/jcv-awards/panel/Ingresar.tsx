@@ -22,7 +22,7 @@ export function Ingresar({ configurada }: { configurada: boolean }) {
           <>
             <div className="campo">
               <label htmlFor="clave">Contraseña</label>
-              <input id="clave" name="clave" type="password" className="input" autoComplete="current-password" required autoFocus style={{ background: "#fff" }} />
+              <input id="clave" name="clave" type="password" className="input" autoComplete="current-password" required autoFocus style={{ background: "var(--surface-raised)" }} />
             </div>
             {estado?.error && (
               <p className="aviso" role="alert">

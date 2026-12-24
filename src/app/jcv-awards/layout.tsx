@@ -1,3 +1,4 @@
+import { COLOR_NAVEGADOR } from "@/lib/jcv/tema";
 import type { Metadata, Viewport } from "next";
 import "@/styles/jcv.css";
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
-export const viewport: Viewport = { themeColor: "#021f23" };
+export const viewport: Viewport = { themeColor: COLOR_NAVEGADOR };
 
 export default function JcvLayout({ children }: { children: React.ReactNode }) {
   return children;

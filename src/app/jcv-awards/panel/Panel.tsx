@@ -20,7 +20,7 @@ import {
   quitarPersona,
   salirPanel,
   verResultados,
-  type ResultadoTerna,
+  type ResultadoCategoria,
 } from "./acciones";
 
 export type Fila = {
@@ -68,7 +68,7 @@ function pedirNombre(f: Fila, iniciar: (fn: () => Promise<void>) => void) {
 
 function Repetido() {
   return (
-    <span className="chip" style={{ minHeight: 24, fontSize: 12, marginLeft: 8, padding: "0 8px", background: "#fff4d6", color: "#5c4400" }}>
+    <span className="chip" style={{ minHeight: 24, fontSize: 12, marginLeft: 8, padding: "0 8px", background: "var(--nota-fondo)", color: "var(--nota-tinta)" }}>
       Repetido
     </span>
   );
@@ -143,13 +143,13 @@ export function Panel(props: Props) {
 
       <main style={{ maxWidth: 1200, margin: "0 auto", padding: "40px 16px 48px", display: "flex", flexDirection: "column", gap: 28 }}>
         {props.datosDePrueba && (
-          <p className="ok" style={{ background: "#fff4d6", color: "#5c4400" }}>
+          <p className="ok" style={{ background: "var(--nota-fondo)", color: "var(--nota-tinta)" }}>
             <Alerta />
             Estás viendo datos de prueba (no hay base de datos conectada). Nada de esto es real.
           </p>
         )}
         {repetidos.length > 0 && (
-          <div className="ok" style={{ background: "#fff4d6", color: "#5c4400", flexWrap: "wrap" }}>
+          <div className="ok" style={{ background: "var(--nota-fondo)", color: "var(--nota-tinta)", flexWrap: "wrap" }}>
             <Alerta />
             <span style={{ flex: "1 1 260px" }}>
               {repetidos.length === 1 ? "Hay un nombre repetido" : `Hay ${repetidos.length} nombres repetidos`}: {repetidos.join(", ")}. Al votar se ven iguales y alguien puede elegir el que no es: cambialos para que se distingan.
@@ -521,7 +521,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
           >
             <div className="campo">
               <label htmlFor="lista">Una persona por renglón: nombre y celular</label>
-              <textarea id="lista" className="input" value={lista} onChange={(e) => setLista(e.target.value)} placeholder={"Juan Pérez, 11 1234-5678\nAna Gómez +54 9 11 2345-6789"} style={{ background: "#fff" }} />
+              <textarea id="lista" className="input" value={lista} onChange={(e) => setLista(e.target.value)} placeholder={"Juan Pérez, 11 1234-5678\nAna Gómez +54 9 11 2345-6789"} style={{ background: "var(--surface-raised)" }} />
               <span className="cap muted">Si un celular ya está cargado, no se repite. Los números se guardan solo en la base de datos.</span>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -573,7 +573,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                     {numeros?.[f.id] ?? `•• ••••-${f.digitos}`}
                   </td>
                   <td>
-                    <span className="chip" style={{ minHeight: 28, fontSize: 13, background: f.origen === "agregado" ? "#c9ecef" : undefined }}>
+                    <span className="chip" style={{ minHeight: 28, fontSize: 13, background: f.origen === "agregado" ? "var(--chip-destacado)" : undefined }}>
                       {f.origen === "agregado" ? "Agregado" : "Grupo"}
                     </span>
                   </td>
@@ -641,11 +641,11 @@ function Integrantes({ filas, fechaBorrado }: Props) {
           </div>
           <div className="campo">
             <label htmlFor="nuevo-nombre">Nombre y apellido</label>
-            <input id="nuevo-nombre" className="input" value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} placeholder="Cómo lo van a buscar" style={{ background: "#fff" }} />
+            <input id="nuevo-nombre" className="input" value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} placeholder="Cómo lo van a buscar" style={{ background: "var(--surface-raised)" }} />
           </div>
           <div className="campo">
             <label htmlFor="nuevo-cel">Celular</label>
-            <input id="nuevo-cel" className="input" value={nuevoCel} onChange={(e) => setNuevoCel(e.target.value)} inputMode="tel" placeholder="11 1234-5678" style={{ background: "#fff" }} />
+            <input id="nuevo-cel" className="input" value={nuevoCel} onChange={(e) => setNuevoCel(e.target.value)} inputMode="tel" placeholder="11 1234-5678" style={{ background: "var(--surface-raised)" }} />
             <span className="cap muted">Va a votar con los últimos 4 dígitos de este número.</span>
           </div>
           {mensaje && (
@@ -674,7 +674,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
           <p className="small muted">Desde el {fechaBorrado}. Borra integrantes, números, votos y resultados. No se puede deshacer.</p>
           <div className="campo">
             <label htmlFor="confirmar">Escribí BORRAR para confirmar</label>
-            <input id="confirmar" className="input" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} autoComplete="off" style={{ background: "#fff" }} />
+            <input id="confirmar" className="input" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} autoComplete="off" style={{ background: "var(--surface-raised)" }} />
           </div>
           {borrado && <p className={borrado.ok ? "ok" : "aviso"}>{borrado.mensaje}</p>}
           <button className="btn btn--peligro" disabled={ocupado || confirmar.trim().toUpperCase() !== "BORRAR"}>
@@ -689,19 +689,19 @@ function Integrantes({ filas, fechaBorrado }: Props) {
 /* ---------------- Resultados ---------------- */
 
 function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
-  const [resultados, setResultados] = useState<ResultadoTerna[] | null>(null);
+  const [resultados, setResultados] = useState<ResultadoCategoria[] | null>(null);
   const [ocupado, iniciar] = useTransition();
 
   return (
     <>
       {!resultados ? (
-        <section style={{ borderRadius: 24, background: "#043a40", color: "#fff", padding: "64px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center" }}>
-          <Candado style={{ width: 40, height: 40, color: "#4dd4e1" }} />
+        <section className="noche" style={{ borderRadius: 24, padding: "64px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center" }}>
+          <Candado style={{ width: 40, height: 40, color: "var(--accent)" }} />
           <h2 className="t-2" style={{ fontSize: "clamp(30px, 5vw, 40px)" }}>
-            Los resultados están guardados<span style={{ color: "#4dd4e1" }}>.</span>
+            Los resultados están guardados<span className="pt">.</span>
           </h2>
-          <p className="lead" style={{ color: "#a9c4c6", maxWidth: 560 }}>
-            Se ven terna por terna en la pantalla de revelación, durante la ceremonia. Así nadie se entera antes.
+          <p className="lead muted" style={{ maxWidth: 560 }}>
+            Se ven categoría por categoría en la pantalla de revelación, durante la ceremonia. Así nadie se entera antes.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
             <a className="btn btn--glow btn--lg" href="/jcv-awards/revelacion" target="_blank" rel="noreferrer">
@@ -709,7 +709,7 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
             </a>
             <button
               className="btn btn--ghost btn--lg"
-              style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px #a9c4c6" }}
+              style={{ color: "var(--ink)", boxShadow: "inset 0 0 0 1.5px var(--ink-muted)" }}
               disabled={ocupado}
               onClick={() => {
                 if (confirm("¿Ver los resultados antes de la ceremonia? Queda registrado que los abriste.")) iniciar(async () => setResultados(await verResultados()));
@@ -718,7 +718,7 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
               Ver resultados igual
             </button>
           </div>
-          <p className="cap" style={{ color: "#a9c4c6" }}>
+          <p className="cap muted">
             {resultadosVistos ? `Ya se abrieron ${resultadosVistos.veces} ${resultadosVistos.veces === 1 ? "vez" : "veces"} (la última ${resultadosVistos.ultima}).` : "Si los abrís antes, queda registrado."}
           </p>
         </section>
@@ -728,7 +728,7 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
             <section key={t.id} className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span className="cap muted">
-                  Terna {i + 1} · {t.total} votos
+                  Categoría {i + 1} · {t.total} votos
                 </span>
                 <span className="t-3">{t.nombre}</span>
               </div>
@@ -758,7 +758,7 @@ function PorcentajeRevelacion({ mostrar }: { mostrar: boolean }) {
   const [ocupado, iniciar] = useTransition();
   return (
     <label className="card" style={{ padding: 20, display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
-      <input type="checkbox" checked={mostrar} disabled={ocupado} onChange={(e) => iniciar(() => cambiarPorcentaje(e.target.checked))} style={{ width: 20, height: 20, accentColor: "#064c53" }} />
+      <input type="checkbox" checked={mostrar} disabled={ocupado} onChange={(e) => iniciar(() => cambiarPorcentaje(e.target.checked))} style={{ width: 20, height: 20, accentColor: "var(--action)" }} />
       <span className="small">Mostrar el porcentaje de votos del ganador en la pantalla de revelación</span>
     </label>
   );

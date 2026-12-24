@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import Image from "next/image";
 import { datos, datosListos } from "@/lib/jcv/datos";
 import { votanteActual } from "@/lib/jcv/sesion";
-import { TERNAS } from "@/lib/jcv/ternas";
+import { CATEGORIAS } from "@/lib/jcv/categorias";
 import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_CAMI, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
 import { Votacion } from "./Votacion";
 
@@ -37,7 +37,7 @@ export default async function JcvAwardsPage() {
         abierta={estado.votacionAbierta}
         // Al celular solo le llegan los nombres, nunca los números.
         nombres={integrantes.map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
-        ternas={TERNAS}
+        categorias={CATEGORIAS}
         sigueComo={sigue}
         cierre={CIERRE_TEXTO}
         ceremonia={CEREMONIA_TEXTO}
