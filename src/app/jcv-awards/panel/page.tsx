@@ -1,3 +1,4 @@
+import { FondoVivo } from "@/components/jcv/FondoVivo";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { datos, datosListos, usaDatosDePrueba } from "@/lib/jcv/datos";
@@ -14,7 +15,8 @@ export default async function PanelPage() {
   await connection();
   if (!(await enPanel())) {
     return (
-      <div className="jcv">
+      <div className="jcv noche">
+        <FondoVivo />
         <Ingresar configurada={claveDelPanelConfigurada()} />
       </div>
     );
@@ -22,7 +24,8 @@ export default async function PanelPage() {
 
   if (!datosListos) {
     return (
-      <div className="jcv">
+      <div className="jcv noche">
+        <FondoVivo />
         <main style={{ maxWidth: 560, margin: "0 auto", padding: "80px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
           <h1 className="t-1" style={{ fontSize: 40 }}>
             Falta conectar la base de datos<span className="pt">.</span>
@@ -40,7 +43,8 @@ export default async function PanelPage() {
   const vistos = eventos.filter((e) => e.tipo === "resultados-vistos");
 
   return (
-    <div className="jcv">
+    <div className="jcv noche">
+        <FondoVivo />
       <Panel
         filas={filas}
         celularesBloqueados={celularesBloqueados}

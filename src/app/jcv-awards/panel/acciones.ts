@@ -5,7 +5,7 @@ import { datos } from "@/lib/jcv/datos";
 import { claveCorrecta, enPanel, iniciarPanel, salirDelPanel } from "@/lib/jcv/sesion";
 import { formatear, leerLista, normalizar, paraWhatsApp, soloDigitos } from "@/lib/jcv/telefono";
 import { linkWhatsApp, LINK_VOTACION } from "@/lib/jcv/config";
-import { CATEGORIAS } from "@/lib/jcv/categorias";
+import { CATEGORIAS_VOTADAS } from "@/lib/jcv/categorias";
 import { claveNombre, limpiarNombre } from "@/lib/jcv/nombres";
 
 /** Si ya hay otra persona con ese nombre, devuelve el aviso para mostrar. */
@@ -145,7 +145,7 @@ export async function verResultados(): Promise<ResultadoCategoria[]> {
   await d.registrarEvento("resultados-vistos");
   const r = await d.resultados();
   refresh();
-  return CATEGORIAS.map((t) => {
+  return CATEGORIAS_VOTADAS.map((t) => {
     const nominados = t.nominados.map((n) => ({ id: n.id, nombre: n.nombre, votos: r[t.id]?.[n.id] ?? 0 })).sort((a, b) => b.votos - a.votos);
     return { id: t.id, nombre: t.nombre, total: nominados.reduce((s, n) => s + n.votos, 0), nominados };
   });

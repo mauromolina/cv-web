@@ -1,5 +1,6 @@
 "use client";
 // JCV Awards · el recorrido del que vota: entrar → una pantalla por categoría → revisar → "Votaste".
+import { TituloAwards } from "@/components/jcv/TituloAwards";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import type { Categoria } from "@/lib/jcv/categorias";
@@ -198,10 +199,9 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
         </span>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 4 }}>
-        <h1 className="t-hero" style={{ fontSize: "clamp(52px, 16vw, 72px)" }}>
-          JCV Awards<span className="pt">.</span>
-        </h1>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 4 }}>
+        <Image className="medalla" src="/jcv-awards/medalla.jpg" alt="" width={112} height={112} priority style={{ mixBlendMode: "screen" }} />
+        <TituloAwards tamano="clamp(48px, 14.5vw, 66px)" />
         <p className="lead muted">Elegí a tu favorito en cada categoría. Es un voto por persona y es secreto.</p>
       </div>
 
@@ -345,9 +345,7 @@ function Encabezado({ titulo, progreso, onVolver, total, actual }: { titulo: str
         <button type="button" className="btn btn--ghost btn--icono" aria-label="Volver" onClick={onVolver}>
           <Volver />
         </button>
-        <span className="small" style={{ fontWeight: 600 }}>
-          {titulo}
-        </span>
+        <span className="rotulo">{titulo}</span>
         <span style={{ width: 44 }} />
       </div>
       <div className="barra" role="progressbar" aria-valuenow={actual} aria-valuemin={0} aria-valuemax={total} aria-label="Progreso">
@@ -459,8 +457,9 @@ function Listo({ nombre, ceremonia, lugar }: { nombre: string; ceremonia: string
       <div style={{ position: "relative", height: 260, borderRadius: 24, overflow: "hidden", flex: "none" }}>
         <Image src="/landing/jovenes/09.jpg" alt="Chicos de Jóvenes CV sonriendo en una reunión" fill sizes="480px" style={{ objectFit: "cover", objectPosition: "center 30%" }} priority />
         <div style={{ position: "absolute", inset: "auto 0 0 0", height: "60%", background: "var(--velo-foto)" }} />
-        <div style={{ position: "absolute", left: 16, bottom: 16, width: 56, height: 56, borderRadius: "50%", background: "var(--brillo)", display: "grid", placeItems: "center" }}>
-          <Check style={{ width: 28, height: 28, color: "var(--on-brillo)", strokeWidth: 2.5 }} />
+        <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: "var(--foto-filo)", background: "var(--destello)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", left: 16, bottom: 16, width: 56, height: 56, borderRadius: "50%", background: "var(--action)", display: "grid", placeItems: "center" }}>
+          <Check style={{ width: 28, height: 28, color: "var(--on-action)", strokeWidth: 2.5 }} />
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -492,7 +491,7 @@ function YaVoto({ nombre, cuando, whatsapp, onOtroNombre }: { nombre: string; cu
         <span style={{ fontWeight: 600, fontSize: 15 }}>JCV Awards</span>
       </div>
       <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--surface-raised)", display: "grid", placeItems: "center", marginTop: 40 }}>
-        <Info style={{ width: 30, height: 30, color: "var(--brillo)" }} />
+        <Info style={{ width: 30, height: 30, color: "var(--ink)" }} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <h1 className="t-1" style={{ fontSize: 48 }}>

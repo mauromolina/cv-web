@@ -6,37 +6,49 @@
    El color de la barra del navegador en el celular está en src/lib/jcv/tema.ts (que coincida con --jcv-fondo-noche).
    Todo vive dentro de .jcv o de páginas que lo tienen, para no tocar el resto de la web. */
 :root:has(.jcv) {
-  /* 1. Paleta base */
+  /* 1. Paleta base — estética v2 "vidrio / acrílico" (nota "Estética — JCV Awards" del vault) */
+  --jcv-noche: #05061a; /* fondo, arriba */
+  --jcv-azul-noche: #0b1240; /* fondo, medio */
+  --jcv-violeta-profundo: #1a0f45; /* fondo, abajo */
+  --jcv-azul-electrico: #3856ff; /* halo abajo a la izquierda */
+  --jcv-violeta-halo: rgba(112, 92, 230, 0.36); /* halo arriba a la derecha (#705CE6 al 36 %) */
+  --jcv-lila: #a78bfa;
+  --jcv-lila-claro: #c9c3f0; /* rótulos chicos */
+  --jcv-lila-texto: #b9b3e6; /* texto secundario */
+  --jcv-blanco-frio: #f5f3ff; /* títulos, nombres y botón principal */
+  --jcv-turquesa: #4dd4e1; /* SOLO el punto final de los títulos */
+  --jcv-calido: #ffb066; /* SOLO destellos breves, nunca texto ni fondo */
+  --jcv-calido-claro: #fff1dd;
+  --jcv-particula-violeta: #9c8cf2;
+  /* Marca de Cristo Viviente (queda para el tema Claro, hoy sin uso) */
   --jcv-petroleo: #064c53;
   --jcv-petroleo-profundo: #043a40;
-  --jcv-turquesa: #009dad;
   --jcv-turquesa-tinta: #007a86;
-  --jcv-brillo: #4dd4e1;
-  --jcv-brillo-hover: #7ee2eb;
-  --jcv-noche: #021f23;
-  --jcv-noche-hundida: #032d32;
   --jcv-claro: #f8f9fa;
   --jcv-blanco: #fff;
   --jcv-peligro: #b3261e;
   --jcv-peligro-noche: #ffb4ab;
 
   /* 2. Fondos de página */
-  --jcv-fondo-noche: var(--jcv-noche); /* color liso detrás de votar y revelación (y al estirar la pantalla) */
-  --jcv-fondo-noche-capa: none; /* capa encima del color: un degradado, esferitas, una imagen… */
-  --jcv-fondo-claro: var(--jcv-claro); /* panel */
+  --jcv-fondo-noche: var(--jcv-noche); /* color liso detrás de todo (y al estirar la pantalla) */
+  --jcv-fondo-noche-capa: linear-gradient(180deg, var(--jcv-noche) 0%, var(--jcv-azul-noche) 55%, var(--jcv-violeta-profundo) 100%);
+  --jcv-fondo-claro: var(--jcv-claro);
   --jcv-fondo-revelacion: #000; /* bandas alrededor del 16:9 en el proyector */
 }
 
 /* 3. Tema Claro (panel) */
 .jcv {
-  --petroleo: var(--jcv-petroleo); --petroleo-profundo: var(--jcv-petroleo-profundo); --turquesa: var(--jcv-turquesa); --brillo: var(--jcv-brillo);
+  --petroleo: var(--jcv-petroleo); --petroleo-profundo: var(--jcv-petroleo-profundo); --turquesa: #009dad; --brillo: var(--jcv-turquesa); --punto: #009dad;
   --fondo: var(--jcv-fondo-claro); --fondo-capa: none;
   --surface: var(--jcv-claro); --surface-raised: var(--jcv-blanco); --surface-sunken: #d6e0e0; --band: var(--jcv-petroleo-profundo);
-  --ink: #242424; --ink-muted: #4e5f61; --accent: var(--jcv-turquesa); --accent-ink: var(--jcv-turquesa-tinta);
+  --ink: #242424; --ink-muted: #4e5f61; --accent: #009dad; --accent-ink: var(--jcv-turquesa-tinta);
   --action: var(--jcv-petroleo); --action-hover: var(--jcv-petroleo-profundo); --on-action: var(--jcv-blanco);
   --on-band: var(--jcv-blanco); --on-band-muted: #a9c4c6; --line: #c9d6d7; --line-strong: #7e9497; --focus: var(--jcv-turquesa-tinta);
   --material: rgba(248, 249, 250, 0.72); --peligro: var(--jcv-peligro); --peligro-hover: #8c1d18; --on-peligro: var(--jcv-blanco);
-  --brillo-hover: var(--jcv-brillo-hover); --on-brillo: var(--jcv-petroleo-profundo);
+  --brillo-hover: #7ee2eb; --on-brillo: var(--jcv-petroleo-profundo); --barra-relleno: var(--accent); --rotulo: var(--ink-muted);
+  --menu-fondo: var(--surface-sunken); --pie-fondo: linear-gradient(to top, var(--surface) 75%, transparent);
+  --campo-fondo: var(--surface-sunken); --campo-borde: var(--line-strong); --elegido-fondo: var(--surface-sunken); --elegido-borde: var(--accent);
+  --foto-filo: none; --luz-arriba: none; --destello: none; --superficie-borde-elegido: var(--accent);
   --aviso-fondo: rgba(179, 38, 30, 0.1); --ghost-hover: rgba(127, 150, 152, 0.14);
   --nota-fondo: #fff4d6; --nota-tinta: #5c4400; /* avisos amarillos del panel (datos de prueba, nombres repetidos) */
   --chip-destacado: #c9ecef; /* "Agregado" en Integrantes */
@@ -56,18 +68,40 @@
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 
-/* 4. Tema Noche (votar, revelación y bloques oscuros dentro del panel con class="noche") */
+/* 4. Tema Noche = estética v2 de vidrio (votar, panel, revelación) */
 .jcv.noche, .jcv .noche {
   --fondo: var(--jcv-fondo-noche); --fondo-capa: var(--jcv-fondo-noche-capa);
-  --surface: var(--jcv-noche); --surface-raised: var(--jcv-petroleo-profundo); --surface-sunken: var(--jcv-noche-hundida); --band: var(--jcv-petroleo);
-  --ink: #eef4f4; --ink-muted: #a9c4c6; --accent: var(--jcv-brillo); --accent-ink: var(--jcv-brillo);
-  --action: var(--jcv-brillo); --action-hover: var(--jcv-brillo-hover); --on-action: var(--jcv-petroleo-profundo);
-  --line: #0d4a52; --line-strong: #5f8a8f; --focus: var(--jcv-brillo); --material: rgba(2, 31, 35, 0.72); --peligro: var(--jcv-peligro-noche);
-  --aviso-fondo: rgba(255, 180, 171, 0.1);
-  --shadow-card: 0 0 0 1px rgba(77, 212, 225, 0.08);
-  --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(77, 212, 225, 0.1);
+  /* Vidrio: blanco al 4–17 % sobre el fondo, borde blanco al 30 %, línea de luz arriba, destello diagonal */
+  --surface: var(--jcv-noche); --surface-raised: rgba(255, 255, 255, 0.07); --surface-sunken: rgba(255, 255, 255, 0.045); --band: var(--jcv-azul-noche);
+  --superficie-borde: rgba(255, 255, 255, 0.3);
+  --superficie-desenfoque: blur(24px) saturate(140%); /* solo en tarjetas grandes (pocas): cuida los celulares de gama baja */
+  --luz-arriba: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --destello: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0.02) 54%, transparent 60%);
+  --foto-filo: inset 0 0 0 1px rgba(255, 255, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --ink: var(--jcv-blanco-frio); --ink-muted: var(--jcv-lila-texto); --rotulo: var(--jcv-lila-claro);
+  --accent: var(--jcv-lila); --accent-ink: #d9d2ff; --punto: var(--jcv-turquesa);
+  --brillo: var(--jcv-blanco-frio); --brillo-hover: #fff; --on-brillo: var(--jcv-azul-noche);
+  --action: var(--jcv-blanco-frio); --action-hover: #fff; --on-action: var(--jcv-azul-noche); /* botón principal blanco frío, texto noche */
+  --barra-relleno: linear-gradient(90deg, var(--jcv-lila), var(--jcv-blanco-frio));
+  --line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.34); --focus: var(--jcv-blanco-frio);
+  --material: rgba(11, 18, 64, 0.55);
+  --peligro: var(--jcv-peligro-noche); --peligro-hover: #ffd0ca; --on-peligro: #3a0b08;
+  --aviso-fondo: rgba(255, 180, 171, 0.12); --ghost-hover: rgba(255, 255, 255, 0.08);
+  --nota-fondo: rgba(167, 139, 250, 0.16); --nota-tinta: #e6e0ff;
+  --chip-destacado: rgba(124, 77, 255, 0.32);
+  --velo-foto: linear-gradient(to top, rgba(5, 6, 26, 0.7), rgba(5, 6, 26, 0));
+  --menu-fondo: rgba(14, 18, 58, 0.96);
+  --pie-fondo: linear-gradient(to top, rgba(8, 10, 38, 0.96) 72%, rgba(8, 10, 38, 0));
+  --campo-fondo: rgba(255, 255, 255, 0.05); --campo-borde: rgba(255, 255, 255, 0.24);
+  --elegido-fondo: rgba(255, 255, 255, 0.15); --superficie-borde-elegido: rgba(245, 243, 255, 0.85);
+  --shadow-card: 0 18px 40px -18px rgba(20, 8, 60, 0.75), var(--luz-arriba);
+  --shadow-float: 0 24px 48px -12px rgba(5, 6, 26, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   color: var(--ink);
   color-scheme: dark;
+}
+/* Quien pidió en el teléfono "reducir transparencia": superficies sólidas, sin desenfoque */
+@media (prefers-reduced-transparency: reduce) {
+  .jcv.noche, .jcv .noche { --surface-raised: #161b4d; --surface-sunken: #10143c; --superficie-desenfoque: none; --destello: none; }
 }
 .jcv .noche { background: var(--surface-raised); }
 .jcv *, .jcv *::before, .jcv *::after { box-sizing: border-box; }
@@ -86,7 +120,8 @@
 .jcv .small { font-size: 15px; line-height: 1.5; }
 .jcv .cap { font-size: 13px; line-height: 1.35; font-weight: 500; letter-spacing: 0.01em; }
 .jcv .muted { color: var(--ink-muted); }
-.jcv .pt { color: var(--accent); }
+.jcv .pt { color: var(--punto); }
+.jcv .rotulo { font-size: 12px; line-height: 1.3; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: var(--rotulo); }
 .jcv .tabular { font-variant-numeric: tabular-nums; }
 .jcv .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .jcv .ic { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -121,6 +156,8 @@
 .jcv .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-pill); font: 600 14px/1.1 var(--text); background: var(--surface-sunken); color: var(--ink); white-space: nowrap; }
 .jcv button.chip { cursor: pointer; min-height: 40px; padding: 0 16px; }
 .jcv .chip[aria-pressed="true"] { background: var(--action); color: var(--on-action); }
+.jcv.noche .chip, .jcv .noche .chip { box-shadow: inset 0 0 0 1px var(--line-strong), var(--luz-arriba); }
+.jcv.noche .chip[aria-pressed="true"] { box-shadow: none; }
 .jcv .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .jcv .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .jcv .dot--gris { background: var(--line-strong); }
@@ -128,27 +165,35 @@
 @keyframes jcv-latido { 50% { transform: scale(0.6); opacity: 0.55; } }
 
 /* Piezas */
-.jcv .card { background: var(--surface-raised); border-radius: var(--r-lg); box-shadow: var(--shadow-card); border: 1px solid var(--superficie-borde); backdrop-filter: var(--superficie-desenfoque); -webkit-backdrop-filter: var(--superficie-desenfoque); }
+.jcv .card { position: relative; background: var(--surface-raised); border-radius: var(--r-lg); box-shadow: var(--shadow-card); border: 1px solid var(--superficie-borde); backdrop-filter: var(--superficie-desenfoque); -webkit-backdrop-filter: var(--superficie-desenfoque); }
+/* destello diagonal que cruza el vidrio cada tanto (solo se mueve con transform: liviano) */
+.jcv .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; background: var(--destello); background-size: 250% 100%; animation: jcv-barrido 9s var(--ease-out) infinite; }
+@keyframes jcv-barrido { 0%, 55% { background-position: 120% 0; } 100% { background-position: -60% 0; } }
+@keyframes jcv-destello-calido { 0% { box-shadow: var(--luz-arriba), 0 0 0 0 rgba(255, 176, 102, 0.55), 0 0 22px rgba(255, 176, 102, 0.35); } 100% { box-shadow: var(--luz-arriba), 0 0 0 10px rgba(255, 176, 102, 0), 0 0 0 rgba(255, 176, 102, 0); } }
 .jcv .campo { display: flex; flex-direction: column; gap: 8px; }
 .jcv .campo label, .jcv .campo .etiqueta { font-size: 15px; font-weight: 600; }
-.jcv .input { width: 100%; min-height: 52px; padding: 0 16px; border-radius: var(--r-sm); border: 1.5px solid var(--line-strong); background: var(--surface-sunken); color: var(--ink); font: 500 17px/1.2 var(--text); }
+.jcv .input { width: 100%; min-height: 52px; padding: 0 16px; border-radius: var(--r-sm); border: 1.5px solid var(--campo-borde); background: var(--campo-fondo); color: var(--ink); font: 500 17px/1.2 var(--text); }
 .jcv textarea.input { padding: 12px 16px; min-height: 140px; resize: vertical; line-height: 1.4; }
-.jcv .input:focus { outline: none; border-color: var(--accent); }
-.jcv .digito { width: 56px; height: 64px; border-radius: var(--r-sm); border: 1.5px solid var(--line-strong); background: var(--surface-sunken); color: var(--ink); font: 800 28px/1 var(--display); text-align: center; }
-.jcv .digito:focus { outline: none; border-color: var(--accent); }
+.jcv .input:focus { outline: none; border-color: var(--focus); }
+.jcv .input::placeholder { color: var(--ink-muted); opacity: 0.85; }
+.jcv .digito { width: 56px; height: 64px; border-radius: var(--r-sm); border: 1.5px solid var(--campo-borde); background: var(--campo-fondo); color: var(--ink); font: 800 28px/1 var(--display); text-align: center; }
+.jcv .digito:focus { outline: none; border-color: var(--focus); }
 .jcv .aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); background: var(--aviso-fondo); color: var(--peligro); font-size: 15px; font-weight: 500; }
 .jcv .ok { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-sunken); font-size: 15px; font-weight: 500; }
 
 .jcv .opcion { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border-radius: var(--r-md); background: var(--surface-raised); border: 1.5px solid var(--superficie-borde); backdrop-filter: var(--superficie-desenfoque); -webkit-backdrop-filter: var(--superficie-desenfoque); color: var(--ink); text-align: left; cursor: pointer; transition: border-color 200ms ease, background-color 200ms ease, transform 120ms var(--ease-out); }
 .jcv .opcion:active { transform: scale(0.98); }
-.jcv .opcion[aria-checked="true"] { border-color: var(--accent); background: var(--surface-sunken); }
+.jcv .opcion { box-shadow: var(--luz-arriba); background-image: var(--destello); }
+.jcv .opcion[aria-checked="true"] { border-color: var(--superficie-borde-elegido); background-color: var(--elegido-fondo); animation: jcv-destello-calido 1s var(--ease-out); }
 .jcv .radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; display: grid; place-items: center; color: transparent; }
-.jcv .opcion[aria-checked="true"] .radio { border-color: var(--accent); background: var(--accent); color: var(--on-action); }
-.jcv .foto { flex: none; border-radius: var(--r-md); background: var(--surface-sunken); color: var(--ink-muted); display: grid; place-items: center; overflow: hidden; font-family: var(--display); font-weight: 800; }
+.jcv .opcion[aria-checked="true"] .radio { border-color: var(--action); background: var(--action); color: var(--on-action); }
+.jcv .foto { flex: none; border-radius: var(--r-md); background: var(--surface-sunken); color: var(--ink-muted); display: grid; place-items: center; overflow: hidden; font-family: var(--display); font-weight: 800;  position: relative; }
 .jcv .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* filo de luz por encima de la foto */
+.jcv .foto::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--foto-filo); background: var(--destello); pointer-events: none; }
 
 .jcv .barra { height: 6px; border-radius: var(--r-pill); background: var(--surface-sunken); overflow: hidden; }
-.jcv .barra > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 480ms var(--ease-out); }
+.jcv .barra > span { display: block; height: 100%; border-radius: inherit; background: var(--barra-relleno); transition: width 480ms var(--ease-out); }
 
 .jcv .tabla { width: 100%; border-collapse: collapse; font-size: 15px; }
 .jcv .tabla th { text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-muted); padding: 12px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -157,7 +202,7 @@
 .jcv .alerta { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-ink); font-weight: 600; font-size: 14px; }
 
 /* Autocompletado de nombres */
-.jcv .sugerencias { list-style: none; margin: 4px 0 0; padding: 6px; max-height: 260px; overflow-y: auto; border-radius: var(--r-sm); background: var(--surface-sunken); border: 1.5px solid var(--line); }
+.jcv .sugerencias { list-style: none; margin: 4px 0 0; padding: 6px; max-height: 260px; overflow-y: auto; border-radius: var(--r-sm); background: var(--menu-fondo); border: 1.5px solid var(--line); }
 .jcv .sugerencias li button { display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; text-align: left; font-weight: 500; cursor: pointer; }
 .jcv .sugerencias li button[data-activa="true"], .jcv .sugerencias li button:hover { background: var(--surface-raised); }
 
@@ -166,12 +211,12 @@
 .jcv .entra { animation: jcv-entra 420ms var(--ease-out) both; }
 @keyframes jcv-entra { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) {
-  .jcv .entra, .jcv .dot--vivo { animation: none; }
+  .jcv .entra, .jcv .dot--vivo, .jcv .card::before, .jcv .opcion[aria-checked="true"] { animation: none; }
   .jcv .barra > span { transition: none; }
 }
 
 /* Botones de abajo que quedan siempre a mano aunque la lista sea larga (votar con 8 nominados) */
-.jcv .pie-fijo { position: sticky; bottom: 0; margin-top: auto; margin-bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); padding: 16px 0 calc(28px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--surface) 75%, transparent); }
+.jcv .pie-fijo { position: sticky; bottom: 0; margin-top: auto; margin-bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); padding: 16px 0 calc(28px + env(safe-area-inset-bottom, 0px)); background: var(--pie-fondo); }
 
 /* Que el fondo no se vea blanco al estirar la pantalla en el celular */
 body:has(.jcv.noche) { background: var(--jcv-fondo-noche); }
@@ -196,4 +241,41 @@ body:has(.jcv:not(.noche)) { background: var(--jcv-fondo-claro); }
 }
 @media (prefers-reduced-motion: reduce) {
   .jcv .rv-entra, .jcv .rv-ganador, .jcv .rv-cae, .jcv .rv-barra, .jcv .rv-foto-ganador { animation: none; }
+}
+
+/* ───────── Fondo vivo (v2): halos que se desplazan lento + pocas partículas de vidrio ─────────
+   Solo se animan transform y opacity (no repintan): liviano en celulares. */
+.jcv .fondo-vivo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; background: var(--fondo-capa); }
+/* Con fondo vivo, el degradado lo pone esa capa fija (así se ve igual en páginas largas como el panel) */
+.jcv.noche:has(> .fondo-vivo) { background: var(--fondo); }
+.jcv .fondo-vivo.fijo { position: fixed; }
+.jcv.noche > :not(.fondo-vivo), .jcv .stage-capa { position: relative; z-index: 1; }
+.jcv .halo { position: absolute; width: 130vmax; aspect-ratio: 1; border-radius: 50%; will-change: transform; }
+.jcv .halo--azul { left: -70vmax; bottom: -75vmax; background: radial-gradient(closest-side, rgba(56, 86, 255, 0.42), rgba(56, 86, 255, 0) 70%); animation: jcv-halo-a 28s ease-in-out infinite alternate; }
+.jcv .halo--violeta { right: -65vmax; top: -70vmax; background: radial-gradient(closest-side, var(--jcv-violeta-halo), rgba(112, 92, 230, 0) 70%); animation: jcv-halo-b 24s ease-in-out infinite alternate; }
+@keyframes jcv-halo-a { to { transform: translate(14vmax, -8vmax) scale(1.08); } }
+@keyframes jcv-halo-b { to { transform: translate(-12vmax, 10vmax) scale(1.1); } }
+.jcv .particula { position: absolute; width: var(--t); height: var(--t); animation: jcv-flota var(--d) ease-in-out var(--r) infinite alternate; will-change: transform; }
+.jcv .particula--esfera { border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0 5%, rgba(255, 255, 255, 0.22) 16%, rgba(255, 255, 255, 0.05) 62%, rgba(167, 139, 250, 0.14) 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), inset -3px -5px 10px rgba(124, 77, 255, 0.3); }
+.jcv .particula--cubo { border-radius: 24%; background: linear-gradient(140deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.05) 55%, rgba(167, 139, 250, 0.12)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7); animation-name: jcv-flota-gira; }
+.jcv .particula--violeta { background: radial-gradient(circle at 32% 28%, #fff 0 5%, #cfc6ff 15%, var(--jcv-particula-violeta) 48%, #5a45c8 100%); box-shadow: 0 0 22px rgba(156, 140, 242, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.jcv .particula--cubo.particula--violeta { background: linear-gradient(140deg, #d8d0ff, var(--jcv-particula-violeta) 55%, #5a45c8); }
+.jcv .chispa { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--jcv-calido-claro); box-shadow: 0 0 10px 3px rgba(255, 176, 102, 0.7); opacity: 0; animation: jcv-chispa var(--d) ease-in-out var(--r) infinite; }
+@keyframes jcv-flota { 0% { transform: translate(0, 0); } 100% { transform: translate(var(--x), var(--y)); } }
+@keyframes jcv-flota-gira { 0% { transform: translate(0, 0) rotate(0deg); } 100% { transform: translate(var(--x), var(--y)) rotate(var(--g)); } }
+@keyframes jcv-chispa { 0%, 86%, 100% { opacity: 0; transform: scale(0.6); } 92% { opacity: 0.9; transform: scale(1); } }
+
+/* Medalla del encabezado: imagen liviana que flota y se mece (no es 3D en vivo) */
+.jcv .medalla { display: block; border-radius: 50%; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); animation: jcv-medalla 9s ease-in-out infinite; }
+@keyframes jcv-medalla { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+
+/* "JCV Awards." de la v2: JCV grueso, Awards fino, punto turquesa, y "2027" en Antonio */
+.jcv .titulo-awards { font-family: var(--display); line-height: 0.92; letter-spacing: -0.045em; color: var(--ink); }
+.jcv .titulo-awards b { font-weight: 800; }
+.jcv .titulo-awards span.fino { font-family: var(--font-inter-fina), var(--text); font-weight: 300; letter-spacing: -0.04em; }
+.jcv .anio { font-family: var(--font-antonio), var(--display); font-weight: 600; letter-spacing: 0.5em; color: var(--rotulo); animation: jcv-anio 1.6s var(--ease-out) both; }
+@keyframes jcv-anio { from { letter-spacing: 0.9em; opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .jcv .halo, .jcv .particula, .jcv .chispa, .jcv .medalla, .jcv .anio { animation: none; }
 }

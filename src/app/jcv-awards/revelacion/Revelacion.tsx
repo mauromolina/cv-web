@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import type { Nominado } from "@/lib/jcv/categorias";
 import { Foto } from "@/components/jcv/Foto";
+import { FondoVivo } from "@/components/jcv/FondoVivo";
+import { TituloAwards } from "@/components/jcv/TituloAwards";
 
 export type CategoriaRevelada = { id: string; nombre: string; nominados: Nominado[]; ganadores: Nominado[]; porcentaje: number };
 
@@ -45,16 +47,17 @@ export function Revelacion({ categorias, mostrarPorcentaje }: { categorias: Cate
       onClick={avanzar}
       style={{ position: "fixed", inset: 0, background: "var(--jcv-fondo-revelacion)", display: "grid", placeItems: "center", cursor: "none", userSelect: "none" }}
     >
-      <div
-        key={n}
-        style={{ width: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: "16 / 9", containerType: "inline-size", background: "var(--fondo-capa), var(--fondo)", position: "relative", overflow: "hidden" }}
-      >
+      <div style={{ width: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: "16 / 9", containerType: "inline-size", background: "var(--fondo-capa), var(--fondo)", position: "relative", overflow: "hidden" }}>
+        {/* El fondo queda fuera del paso: los halos y las partículas siguen su movimiento al avanzar */}
+        <FondoVivo fijo={false} />
+        <div key={n} className="stage-capa" style={{ position: "absolute", inset: 0 }}>
         {paso.tipo === "inicio" && <Inicio total={categorias.length} />}
         {paso.tipo === "categoria" && <PresentarCategoria categoria={categorias[paso.i]} numero={paso.i + 1} total={categorias.length} />}
         {paso.tipo === "ganador" && (
           <Ganador categoria={categorias[paso.i]} numero={paso.i + 1} ultima={paso.i === categorias.length - 1} mostrarPorcentaje={mostrarPorcentaje} />
         )}
         {paso.tipo === "fin" && <Fin />}
+        </div>
       </div>
     </main>
   );
@@ -74,10 +77,10 @@ const marco: React.CSSProperties = { position: "absolute", inset: 0, padding: `$
 function Inicio({ total }: { total: number }) {
   return (
     <div style={{ ...marco, justifyContent: "center", alignItems: "flex-start" }}>
-      <Image className="rv-entra" src={LOGO} alt="Jóvenes CV" width={96} height={96} style={{ width: px(96), height: px(96) }} priority />
-      <h1 className="t-hero rv-entra" style={{ fontSize: px(200), animationDelay: "120ms" }}>
-        JCV Awards<span className="pt rv-cae">.</span>
-      </h1>
+      <Image className="rv-entra medalla" src="/jcv-awards/medalla.jpg" alt="" width={380} height={380} style={{ width: px(220), height: px(220), mixBlendMode: "screen" }} priority />
+      <div className="rv-entra" style={{ animationDelay: "120ms" }}>
+        <TituloAwards tamano={px(190)} />
+      </div>
       <p className="rv-entra" style={{ fontSize: px(32), color: "var(--on-band-muted)", animationDelay: "240ms" }}>
         {total} categorías · Jóvenes Cristo Viviente
       </p>
@@ -114,7 +117,7 @@ function PresentarCategoria({ categoria, numero, total }: { categoria: Categoria
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${cant}, minmax(0, 1fr))`, gap: px(cant > 5 ? 20 : 32), alignItems: "start", alignContent: "end" }}>
         {categoria.nominados.map((nom, k) => (
           <div key={nom.id} className="rv-entra" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: px(14), animationDelay: `${300 + k * (cant > 5 ? 160 : 220)}ms` }}>
-            <Foto src={nom.foto} nombre={nom.nombre} radio={px(cant > 5 ? 18 : 24)} fontSize={px(cant > 5 ? 56 : 88)} className="rv-foto" style={{ height: "auto", aspectRatio: "4 / 5", maxHeight: px(340) }} />
+            <Foto src={nom.foto} nombre={nom.nombre} radio={px(cant > 5 ? 18 : 24)} fontSize={px(cant > 5 ? 56 : 88)} className="rv-foto" style={{ height: "auto", aspectRatio: "1 / 1" }} />
             <span className="t-2" style={{ fontSize: px(cant > 6 ? 24 : cant > 5 ? 27 : 32), overflowWrap: "anywhere" }}>
               {nom.nombre}
             </span>
@@ -134,10 +137,12 @@ function Ganador({ categoria, numero, ultima, mostrarPorcentaje }: { categoria: 
   const titulo = g.length === 0 ? "Sin votos" : g.map((x) => x.nombre).join(" y ");
   return (
     <div style={{ ...marco, flexDirection: "row", gap: px(64) }}>
-      <div style={{ width: px(620), flex: "none", display: "grid", gap: px(16), gridTemplateRows: `repeat(${Math.max(1, g.length)}, minmax(0, 1fr))` }}>
-        {(g.length ? g : [{ id: "-", nombre: "?" } as Nominado]).map((x) => (
-          <Foto key={x.id} src={x.foto} nombre={x.nombre} radio={px(24)} fontSize={px(empate ? 120 : 180)} className="rv-foto-ganador" />
-        ))}
+      {/* Fotos cuadradas con esquinas redondeadas (v2). Con empate se achican para entrar una debajo de otra. */}
+      <div style={{ width: px(620), flex: "none", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: px(16) }}>
+        {(g.length ? g : [{ id: "-", nombre: "?" } as Nominado]).map((x, _, todos) => {
+          const lado = Math.min(620, (780 - 16 * (todos.length - 1)) / todos.length);
+          return <Foto key={x.id} src={x.foto} nombre={x.nombre} radio={px(lado * 0.08)} fontSize={px(lado * 0.3)} className="rv-foto-ganador" style={{ width: px(lado), height: px(lado), flex: "none" }} />;
+        })}
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: px(32) }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

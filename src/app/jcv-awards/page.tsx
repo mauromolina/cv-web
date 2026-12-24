@@ -1,8 +1,9 @@
+import { FondoVivo } from "@/components/jcv/FondoVivo";
 import { connection } from "next/server";
 import Image from "next/image";
 import { datos, datosListos } from "@/lib/jcv/datos";
 import { votanteActual } from "@/lib/jcv/sesion";
-import { CATEGORIAS } from "@/lib/jcv/categorias";
+import { CATEGORIAS_VOTADAS } from "@/lib/jcv/categorias";
 import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_CAMI, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
 import { Votacion } from "./Votacion";
 
@@ -13,6 +14,7 @@ export default async function JcvAwardsPage() {
   if (!datosListos) {
     return (
       <div className="jcv noche">
+      <FondoVivo />
         <main className="movil" style={{ justifyContent: "center" }}>
           <Image src="/landing/jcv-logo.png" alt="Jóvenes CV" width={56} height={56} />
           <h1 className="t-1" style={{ fontSize: 48 }}>
@@ -33,11 +35,12 @@ export default async function JcvAwardsPage() {
 
   return (
     <div className="jcv noche">
+      <FondoVivo />
       <Votacion
         abierta={estado.votacionAbierta}
         // Al celular solo le llegan los nombres, nunca los números.
         nombres={integrantes.map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
-        categorias={CATEGORIAS}
+        categorias={CATEGORIAS_VOTADAS}
         sigueComo={sigue}
         cierre={CIERRE_TEXTO}
         ceremonia={CEREMONIA_TEXTO}

@@ -1,5 +1,5 @@
 // JCV Awards · categorías y nominados (fuente: nota "Ternas — JCV Awards" del vault, 2026-12-24).
-// - Son 6 categorías con entre 5 y 8 nominados. Un nominado puede estar en varias categorías.
+// - Son 6 categorías con entre 5 y 8 nominados. Se votan 4 (la 3 y la 5 no). Un nominado puede estar en varias categorías.
 // - Los `id` se arman solos a partir del nombre. Una vez que empezó la votación NO cambies los nombres
 //   (ni el de la categoría ni el del nominado): los votos guardados apuntan a esos ids.
 //   Si hay que corregir cómo se ve un nombre ya votado, cambiá solo `nombre` y dejá el `id` escrito a mano.
@@ -8,7 +8,8 @@
 // - PENDIENTE (ver "Para confirmar" en la nota): Valentín / Valentina Marrero, y nombres sin apellido.
 
 export type Nominado = { id: string; nombre: string; foto?: string };
-export type Categoria = { id: string; nombre: string; nominados: Nominado[] };
+/** `seVota: false` → la categoría existe en la ceremonia pero no entra en la votación web. */
+export type Categoria = { id: string; nombre: string; seVota: boolean; nominados: Nominado[] };
 
 /** "Moira y Demián" → "moira-y-demian" */
 export const slug = (s: string) =>
@@ -21,14 +22,14 @@ export const slug = (s: string) =>
 
 const fotoDe = (nombre: string) => `/jcv-awards/nominados/${slug(nombre)}.jpg`;
 
-function categoria(id: string, nombre: string, nominados: string[]): Categoria {
-  return { id, nombre, nominados: nominados.map((n) => ({ id: `${id}-${slug(n)}`, nombre: n, foto: fotoDe(n) })) };
+function categoria(id: string, nombre: string, nominados: string[], seVota = true): Categoria {
+  return { id, nombre, seVota, nominados: nominados.map((n) => ({ id: `${id}-${slug(n)}`, nombre: n, foto: fotoDe(n) })) };
 }
 
 export const CATEGORIAS: Categoria[] = [
   categoria("mentor", "Mentor del Año", ["Demián", "Alicia", "Gabriela", "Moira", "Diego"]),
   categoria("colaborador", "Colaborador del Año", ["Ezequiel", "Moira", "Cecilia", "Ana", "Demián", "Alicia", "Diego", "Gabriela"]),
-  categoria("servicial", "Joven Servicial del Año", ["Alexis Villalva", "Morena López", "Matías Vilalta", "Paloma Fontanet", "Valentín Marrero"]),
+  categoria("servicial", "Joven Servicial del Año", ["Alexis Villalva", "Morena López", "Matías Vilalta", "Paloma Fontanet", "Valentín Marrero"], false),
   categoria("nuevo-miembro", "Nuevo Miembro Joven del Año", [
     "Abril Fernández",
     "Ludmila Diakovsky",
@@ -38,9 +39,13 @@ export const CATEGORIAS: Categoria[] = [
     "Matías Segovia",
     "Daniela Acosta",
   ]),
-  categoria("adorador", "Joven Adorador del Año", ["Valentina Marrero", "Ludmila Diakovsky", "Mateo Marrero", "Sofía Almirón", "Valentín Marrero"]),
+  categoria("adorador", "Joven Adorador del Año", ["Valentina Marrero", "Ludmila Diakovsky", "Mateo Marrero", "Sofía Almirón", "Valentín Marrero"], false),
   categoria("testimonio", "Testimonio del Año", ["Cecilia", "Ana", "Ezequiel", "Alicia", "Moira y Demián", "Fernando", "Matías", "Diego"]),
 ];
+
+/** Las que se votan en la web (decidido 2026-12-24: la 1, 2, 4 y 6; la 3 y la 5 no se votan).
+ *  Votar, revisar, el servidor, los resultados del panel y la revelación usan solo estas. */
+export const CATEGORIAS_VOTADAS = CATEGORIAS.filter((c) => c.seVota);
 
 /** Iniciales para cuando no hay foto. "Moira y Demián" → "MD" (saltea "y", "de", "del", "la"). */
 export function iniciales(nombre: string) {
