@@ -185,6 +185,10 @@
 .jcv .opcion:active { transform: scale(0.98); }
 .jcv .opcion { box-shadow: var(--luz-arriba); background-image: var(--destello); }
 .jcv .opcion[aria-checked="true"] { border-color: var(--superficie-borde-elegido); background-color: var(--elegido-fondo); animation: jcv-destello-calido 1s var(--ease-out); }
+/* Entrada de los nominados al pasar de categoría: suben y aparecen en cascada, uno cada 70 ms */
+.jcv .opcion--entra { animation: jcv-nominado 520ms var(--ease-out) calc(180ms + var(--i, 0) * 70ms) both; }
+.jcv .opcion--entra[aria-checked="true"] { animation: jcv-nominado 520ms var(--ease-out) calc(180ms + var(--i, 0) * 70ms) both, jcv-destello-calido 1s var(--ease-out); }
+@keyframes jcv-nominado { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
 .jcv .radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; display: grid; place-items: center; color: transparent; }
 .jcv .opcion[aria-checked="true"] .radio { border-color: var(--action); background: var(--action); color: var(--on-action); }
 .jcv .foto { flex: none; border-radius: var(--r-md); background: var(--surface-sunken); color: var(--ink-muted); display: grid; place-items: center; overflow: hidden; font-family: var(--display); font-weight: 800;  position: relative; }
@@ -211,7 +215,7 @@
 .jcv .entra { animation: jcv-entra 420ms var(--ease-out) both; }
 @keyframes jcv-entra { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) {
-  .jcv .entra, .jcv .dot--vivo, .jcv .card::before, .jcv .opcion[aria-checked="true"] { animation: none; }
+  .jcv .entra, .jcv .dot--vivo, .jcv .card::before, .jcv .opcion[aria-checked="true"], .jcv .opcion--entra { animation: none; }
   .jcv .barra > span { transition: none; }
 }
 

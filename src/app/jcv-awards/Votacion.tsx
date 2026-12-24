@@ -355,8 +355,17 @@ function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterio
         <p className="small muted">Tocá a tu favorito. Podés cambiarlo antes de enviar.</p>
       </div>
       <div role="radiogroup" aria-label="Nominados" style={{ display: "flex", flexDirection: "column", gap: muchos ? 8 : 12 }}>
-        {categoria.nominados.map((n) => (
-          <button key={n.id} type="button" className="opcion" role="radio" aria-checked={elegido === n.id} onClick={() => onElegir(n.id)} style={muchos ? { padding: 10 } : undefined}>
+        {categoria.nominados.map((n, i) => (
+          <button
+            key={n.id}
+            type="button"
+            className="opcion opcion--entra"
+            role="radio"
+            aria-checked={elegido === n.id}
+            onClick={() => onElegir(n.id)}
+            // cada nominado entra un poco después que el anterior (cascada)
+            style={{ ...(muchos ? { padding: 10 } : {}), "--i": i } as React.CSSProperties}
+          >
             <Foto src={n.foto} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
             <span className="t-3" style={{ flex: 1 }}>
               {n.nombre}
