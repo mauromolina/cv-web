@@ -261,8 +261,9 @@ body:has(.jcv:not(.noche)) { background: var(--jcv-fondo-claro); }
 .jcv .particula--violeta { background: radial-gradient(circle at 32% 28%, #fff 0 5%, #cfc6ff 15%, var(--jcv-particula-violeta) 48%, #5a45c8 100%); box-shadow: 0 0 22px rgba(156, 140, 242, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .jcv .particula--cubo.particula--violeta { background: linear-gradient(140deg, #d8d0ff, var(--jcv-particula-violeta) 55%, #5a45c8); }
 .jcv .chispa { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--jcv-calido-claro); box-shadow: 0 0 10px 3px rgba(255, 176, 102, 0.7); opacity: 0; animation: jcv-chispa var(--d) ease-in-out var(--r) infinite; }
-@keyframes jcv-flota { 0% { transform: translate(0, 0); } 100% { transform: translate(var(--x), var(--y)); } }
-@keyframes jcv-flota-gira { 0% { transform: translate(0, 0) rotate(0deg); } 100% { transform: translate(var(--x), var(--y)) rotate(var(--g)); } }
+/* recorrido en curva (no en línea recta): pasa por un costado y vuelve */
+@keyframes jcv-flota { 0% { transform: translate(0, 0); } 50% { transform: translate(calc(var(--x) * 1.1), calc(var(--y) * 0.35)); } 100% { transform: translate(calc(var(--x) * 0.25), var(--y)); } }
+@keyframes jcv-flota-gira { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(calc(var(--x) * 1.1), calc(var(--y) * 0.35)) rotate(calc(var(--g) * 0.6)); } 100% { transform: translate(calc(var(--x) * 0.25), var(--y)) rotate(var(--g)); } }
 @keyframes jcv-chispa { 0%, 86%, 100% { opacity: 0; transform: scale(0.6); } 92% { opacity: 0.9; transform: scale(1); } }
 
 /* Medalla del encabezado: imagen liviana que flota y se mece (no es 3D en vivo) */

@@ -188,21 +188,14 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
 
   return (
     <main className="movil entra" style={{ gap: 20 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Image src={LOGO} alt="Jóvenes CV" width={40} height={40} priority />
-          <span style={{ fontWeight: 600, fontSize: 15 }}>Jóvenes CV</span>
-        </div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16, paddingTop: 8 }}>
+        <Image className="medalla" src="/jcv-awards/medalla.jpg" alt="" width={168} height={168} priority style={{ mixBlendMode: "screen" }} />
+        <TituloAwards tamano="clamp(48px, 14.5vw, 66px)" centrado />
+        <p className="lead muted">Elegí a tu favorito en cada categoría. Es un voto por persona y es secreto.</p>
         <span className="chip">
           <span className="dot dot--vivo" />
           Votación abierta
         </span>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 4 }}>
-        <Image className="medalla" src="/jcv-awards/medalla.jpg" alt="" width={112} height={112} priority style={{ mixBlendMode: "screen" }} />
-        <TituloAwards tamano="clamp(48px, 14.5vw, 66px)" />
-        <p className="lead muted">Elegí a tu favorito en cada categoría. Es un voto por persona y es secreto.</p>
       </div>
 
       <form
@@ -319,14 +312,7 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
           {contactos.map((c, k) => (
             <span key={c.nombre}>
               {k > 0 && (k === contactos.length - 1 ? " o " : ", ")}
-              <a
-                href={linkWhatsApp(c.numero, `Hola ${c.nombre}, quiero votar en los JCV Awards pero no estoy en el grupo de Jóvenes CV. ¿Me agregás?`)}
-                target="_blank"
-                rel="noreferrer"
-                style={{ fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, textDecorationThickness: 1.5 }}
-              >
-                {c.nombre}
-              </a>
+              <span style={{ fontWeight: 600 }}>{c.nombre}</span>
             </span>
           ))}{" "}
           que te agreguen :)
