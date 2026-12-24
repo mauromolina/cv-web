@@ -91,7 +91,7 @@
   --chip-destacado: rgba(124, 77, 255, 0.32);
   --velo-foto: linear-gradient(to top, rgba(5, 6, 26, 0.7), rgba(5, 6, 26, 0));
   --menu-fondo: rgba(14, 18, 58, 0.96);
-  --pie-fondo: linear-gradient(to top, rgba(8, 10, 38, 0.96) 72%, rgba(8, 10, 38, 0));
+  --pie-fondo: linear-gradient(to top, rgba(10, 12, 44, 0.92) 0%, rgba(10, 12, 44, 0.78) 55%, rgba(10, 12, 44, 0) 100%);
   --campo-fondo: rgba(255, 255, 255, 0.05); --campo-borde: rgba(255, 255, 255, 0.24);
   --elegido-fondo: rgba(255, 255, 255, 0.15); --superficie-borde-elegido: rgba(245, 243, 255, 0.85);
   --shadow-card: 0 18px 40px -18px rgba(20, 8, 60, 0.75), var(--luz-arriba);
@@ -216,7 +216,9 @@
 }
 
 /* Botones de abajo que quedan siempre a mano aunque la lista sea larga (votar con 8 nominados) */
-.jcv .pie-fijo { position: sticky; bottom: 0; margin-top: auto; margin-bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); padding: 16px 0 calc(28px + env(safe-area-inset-bottom, 0px)); background: var(--pie-fondo); }
+.jcv .pie-fijo { position: sticky; bottom: 0; margin-top: auto; margin-bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); padding: 28px 0 calc(28px + env(safe-area-inset-bottom, 0px)); isolation: isolate; }
+/* el velo de abajo ocupa todo el ancho de la pantalla (no solo la columna) y se desvanece hacia arriba */
+.jcv .pie-fijo::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--pie-fondo); pointer-events: none; }
 
 /* Que el fondo no se vea blanco al estirar la pantalla en el celular */
 body:has(.jcv.noche) { background: var(--jcv-fondo-noche); }
