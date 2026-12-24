@@ -10,6 +10,7 @@ import {
   anularVoto,
   borrarLista,
   cambiarNombre,
+  marcarIntegrante,
   cambiarPorcentaje,
   cambiarVotacion,
   desbloquear,
@@ -31,6 +32,8 @@ export type Fila = {
   estado: "voto" | "falta" | "anulado";
   hora: string | null;
   repetido: boolean;
+  juez: boolean;
+  enJovenDelAno: boolean;
   revisar: string | null;
   bloqueado: number | null;
 };
@@ -464,6 +467,8 @@ function Integrantes({ filas, fechaBorrado }: Props) {
   const [ocupado, iniciar] = useTransition();
 
   const agregados = filas.filter((f) => f.origen === "agregado").length;
+  const jueces = filas.filter((f) => f.juez).length;
+  const enJoven = filas.filter((f) => f.enJovenDelAno).length;
   const visibles = useMemo(() => {
     const q = sinTildes(busca.trim());
     return q ? filas.filter((f) => sinTildes(f.nombre).includes(q) || f.digitos.includes(q)) : filas;
@@ -487,7 +492,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span className="t-3">Quiénes pueden votar</span>
             <span className="cap muted">
-              {filas.length} personas · {agregados} {agregados === 1 ? "agregada" : "agregadas"} a mano
+              {filas.length} personas · {agregados} {agregados === 1 ? "agregada" : "agregadas"} a mano · {jueces} {jueces === 1 ? "juez" : "jueces"} · {enJoven} en Joven del Año
             </span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -556,6 +561,8 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                 <th>Nombre</th>
                 <th>Celular</th>
                 <th>Origen</th>
+                <th title="Solo es una marca: vota igual que todos">Juez</th>
+                <th title="Si aparece como opción en Joven del Año. Sacá a adultos y mentores.">En Joven del Año</th>
                 <th>Estado</th>
                 <th>
                   <span className="sr">Acciones</span>
@@ -576,6 +583,18 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                     <span className="chip" style={{ minHeight: 28, fontSize: 13, background: f.origen === "agregado" ? "var(--chip-destacado)" : undefined }}>
                       {f.origen === "agregado" ? "Agregado" : "Grupo"}
                     </span>
+                  </td>
+                  <td>
+                    <label className="marca">
+                      <input type="checkbox" checked={f.juez} disabled={ocupado} onChange={(e) => { const v = e.target.checked; iniciar(() => marcarIntegrante(f.id, { juez: v })); }} />
+                      <span className="sr">{f.nombre} es juez</span>
+                    </label>
+                  </td>
+                  <td>
+                    <label className="marca">
+                      <input type="checkbox" checked={f.enJovenDelAno} disabled={ocupado} onChange={(e) => { const v = e.target.checked; iniciar(() => marcarIntegrante(f.id, { enJovenDelAno: v })); }} />
+                      <span className="sr">{f.nombre} aparece en Joven del Año</span>
+                    </label>
                   </td>
                   <td>
                     <Estado estado={f.estado} />
@@ -609,7 +628,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
               ))}
               {visibles.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="muted" style={{ textAlign: "center", padding: 32 }}>
+                  <td colSpan={7} className="muted" style={{ textAlign: "center", padding: 32 }}>
                     {filas.length ? "No hay nadie con ese nombre." : "Todavía no hay nadie en la lista. Pegá la lista del grupo."}
                   </td>
                 </tr>

@@ -8,7 +8,15 @@ import { Foto } from "@/components/jcv/Foto";
 import { FondoVivo } from "@/components/jcv/FondoVivo";
 import { TituloAwards } from "@/components/jcv/TituloAwards";
 
-export type CategoriaRevelada = { id: string; nombre: string; nominados: Nominado[]; ganadores: Nominado[]; porcentaje: number };
+export type CategoriaRevelada = {
+  id: string;
+  nombre: string;
+  nominados: Nominado[];
+  ganadores: Nominado[];
+  porcentaje: number;
+  /** Joven del Año: en vez de todos, se presentan los más votados. */
+  finalistas?: boolean;
+};
 
 type Paso = { tipo: "inicio" } | { tipo: "categoria"; i: number } | { tipo: "ganador"; i: number } | { tipo: "fin" };
 
@@ -106,15 +114,14 @@ function PresentarCategoria({ categoria, numero, total }: { categoria: Categoria
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: px(12) }}>
         <span className="rv-entra" style={{ fontSize: px(24), fontWeight: 500, color: "var(--on-band-muted)" }}>
-          Los nominados son
+          {categoria.finalistas ? "Los más votados son" : "Los nominados son"}
         </span>
         <h1 className="t-hero rv-entra" style={{ fontSize: px(cant > 5 ? 88 : 104), animationDelay: "100ms" }}>
           {categoria.nombre}
-          <span className="pt">.</span>
         </h1>
       </div>
       {/* Todos en una fila: de 3 a 8 nominados. Las fotos son verticales y se achican cuantos más son. */}
-      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${cant}, minmax(0, 1fr))`, gap: px(cant > 5 ? 20 : 32), alignItems: "start", alignContent: "end" }}>
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cant)}, minmax(0, 1fr))`, gap: px(cant > 5 ? 20 : 32), alignItems: "start", alignContent: "end" }}>
         {categoria.nominados.map((nom, k) => (
           <div key={nom.id} className="rv-entra" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: px(14), animationDelay: `${300 + k * (cant > 5 ? 160 : 220)}ms` }}>
             <Foto src={nom.foto} nombre={nom.nombre} radio={px(cant > 5 ? 18 : 24)} fontSize={px(cant > 5 ? 56 : 88)} className="rv-foto" style={{ height: "auto", aspectRatio: "1 / 1" }} />

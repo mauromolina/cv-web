@@ -18,6 +18,8 @@ create table if not exists jcv_integrantes (
   bloqueado_hasta timestamptz,
   creado timestamptz not null default now()
 );
+alter table jcv_integrantes add column if not exists juez boolean not null default false;
+alter table jcv_integrantes add column if not exists en_joven boolean not null default true;
 create table if not exists jcv_votos (
   id text primary key,
   integrante_id text not null references jcv_integrantes(id) on delete cascade,
@@ -56,6 +58,8 @@ const aIntegrante = (f: Fila): Integrante => ({
   fallos: Number(f.fallos),
   bloqueadoHasta: iso(f.bloqueado_hasta),
   creado: iso(f.creado)!,
+  juez: f.juez === true,
+  enJovenDelAno: f.en_joven !== false,
 });
 
 const ESTADO_INICIAL: Estado = { votacionAbierta: true, mostrarPorcentaje: true };
@@ -109,6 +113,10 @@ export function crearDatosSql(ej: Ejecutor): Datos {
         n += r.length;
       }
       return n;
+    },
+    async marcar(id, m) {
+      if (m.juez !== undefined) await q(`update jcv_integrantes set juez = $2 where id = $1`, [id, m.juez]);
+      if (m.enJovenDelAno !== undefined) await q(`update jcv_integrantes set en_joven = $2 where id = $1`, [id, m.enJovenDelAno]);
     },
     async renombrar(id, nombre) {
       await q(`update jcv_integrantes set nombre = $2 where id = $1`, [id, nombre]);

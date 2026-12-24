@@ -21,7 +21,7 @@ function semilla(): Archivo {
   // Integrantes inventados: "Integrante 01" … "Integrante 30", celulares 11 0000-0101, -0102, …
   const integrantes: Integrante[] = Array.from({ length: 30 }, (_, i) => {
     const n = String(i + 1).padStart(2, "0");
-    return { id: randomUUID(), nombre: `Integrante ${n}`, celular: `11000001${n}`, origen: "grupo", fallos: 0, bloqueadoHasta: null, creado: ahora };
+    return { id: randomUUID(), nombre: `Integrante ${n}`, celular: `11000001${n}`, origen: "grupo", fallos: 0, bloqueadoHasta: null, creado: ahora, juez: false, enJovenDelAno: true };
   });
   return { estado: { votacionAbierta: true, mostrarPorcentaje: true }, integrantes, votos: [], eventos: [] };
 }
@@ -36,7 +36,10 @@ function enCola<T>(fn: () => Promise<T>): Promise<T> {
 
 async function leer(): Promise<Archivo> {
   try {
-    return JSON.parse(await fs.readFile(RUTA, "utf8")) as Archivo;
+    const a = JSON.parse(await fs.readFile(RUTA, "utf8")) as Archivo;
+    // Archivos de prueba viejos no tienen las marcas: por defecto, no es juez y sí aparece en Joven del Año.
+    a.integrantes = a.integrantes.map((i) => ({ ...i, juez: i.juez === true, enJovenDelAno: i.enJovenDelAno !== false }));
+    return a;
   } catch {
     const s = semilla();
     await escribir(s);
@@ -68,10 +71,17 @@ export const datosArchivo: Datos = {
       let n = 0;
       for (const p of lista) {
         if (a.integrantes.some((i) => i.celular === p.celular)) continue;
-        a.integrantes.push({ id: randomUUID(), ...p, fallos: 0, bloqueadoHasta: null, creado: new Date().toISOString() });
+        a.integrantes.push({ id: randomUUID(), ...p, fallos: 0, bloqueadoHasta: null, creado: new Date().toISOString(), juez: false, enJovenDelAno: true });
         n++;
       }
       return n;
+    }),
+  marcar: (id, m) =>
+    cambiar((a) => {
+      const i = a.integrantes.find((x) => x.id === id);
+      if (!i) return;
+      if (m.juez !== undefined) i.juez = m.juez;
+      if (m.enJovenDelAno !== undefined) i.enJovenDelAno = m.enJovenDelAno;
     }),
   renombrar: (id, nombre) =>
     cambiar((a) => {

@@ -124,6 +124,9 @@
 .jcv .rotulo { font-size: 12px; line-height: 1.3; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: var(--rotulo); }
 .jcv .tabular { font-variant-numeric: tabular-nums; }
 .jcv .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Casillas de Juez y Joven del Año en el panel (área de toque de 44 px) */
+.jcv .marca { display: inline-grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.jcv .marca input { width: 22px; height: 22px; margin: 0; accent-color: var(--action); cursor: pointer; }
 .jcv .ic { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Botones (píldoras) */

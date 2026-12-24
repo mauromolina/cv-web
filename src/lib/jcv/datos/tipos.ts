@@ -12,7 +12,13 @@ export type Integrante = {
   fallos: number;
   bloqueadoHasta: string | null;
   creado: string;
+  /** Marca de Juez (solo se ve en el panel; puede votar igual que todos). */
+  juez: boolean;
+  /** Si aparece como opción en "Joven del Año". Adultos y mentores van en false. */
+  enJovenDelAno: boolean;
 };
+
+export type Marcas = Partial<Pick<Integrante, "juez" | "enJovenDelAno">>;
 
 export type Voto = {
   id: string;
@@ -46,6 +52,8 @@ export interface Datos {
   quitar(id: string): Promise<void>;
   /** Le cambia el nombre (por ejemplo, para distinguir dos nombres iguales). */
   renombrar(id: string, nombre: string): Promise<void>;
+  /** Cambia sus marcas de Juez y de "aparece en Joven del Año". */
+  marcar(id: string, marcas: Marcas): Promise<void>;
 
   /** Suma un intento fallido; al llegar al máximo bloquea el nombre. */
   registrarFallo(id: string, max: number, minutos: number): Promise<{ fallos: number; bloqueadoHasta: string | null }>;

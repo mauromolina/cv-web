@@ -5,7 +5,7 @@ import { datos } from "@/lib/jcv/datos";
 import { claveCorrecta, enPanel, iniciarPanel, salirDelPanel } from "@/lib/jcv/sesion";
 import { formatear, leerLista, normalizar, paraWhatsApp, soloDigitos } from "@/lib/jcv/telefono";
 import { linkWhatsApp, LINK_VOTACION } from "@/lib/jcv/config";
-import { CATEGORIAS_VOTADAS } from "@/lib/jcv/categorias";
+import { categoriasDeVotacion } from "@/lib/jcv/votacion";
 import { claveNombre, limpiarNombre } from "@/lib/jcv/nombres";
 
 /** Si ya hay otra persona con ese nombre, devuelve el aviso para mostrar. */
@@ -60,6 +60,25 @@ export async function agregarPersona(nombre: string, celular: string): Promise<{
   return agregados
     ? { ok: true, mensaje: `Listo, ${n} ya puede votar con los dígitos ${c.slice(-4)}.${aviso}` }
     : { ok: false, mensaje: "Ese celular ya está en la lista." };
+}
+
+/** Marca a alguien como Juez, o lo saca / lo vuelve a poner en Joven del Año (por ejemplo, adultos y mentores). */
+export async function marcarIntegrante(integranteId: string, marcas: { juez?: boolean; enJovenDelAno?: boolean }): Promise<void> {
+  await exigirPanel();
+  const d = datos();
+  const p = await d.integrante(integranteId);
+  if (!p) return;
+  const limpias = {
+    ...(typeof marcas.juez === "boolean" ? { juez: marcas.juez } : {}),
+    ...(typeof marcas.enJovenDelAno === "boolean" ? { enJovenDelAno: marcas.enJovenDelAno } : {}),
+  };
+  await d.marcar(integranteId, limpias);
+  const que = [
+    limpias.juez !== undefined ? (limpias.juez ? "es juez" : "ya no es juez") : "",
+    limpias.enJovenDelAno !== undefined ? (limpias.enJovenDelAno ? "aparece en Joven del Año" : "no aparece en Joven del Año") : "",
+  ].filter(Boolean);
+  await d.registrarEvento("marcas-cambiadas", `${p.nombre}: ${que.join(", ")}`);
+  refresh();
 }
 
 export async function cambiarNombre(integranteId: string, nombre: string): Promise<{ ok: boolean; mensaje: string }> {
@@ -143,9 +162,9 @@ export async function verResultados(): Promise<ResultadoCategoria[]> {
   await exigirPanel();
   const d = datos();
   await d.registrarEvento("resultados-vistos");
-  const r = await d.resultados();
+  const [r, integrantes] = await Promise.all([d.resultados(), d.integrantes()]);
   refresh();
-  return CATEGORIAS_VOTADAS.map((t) => {
+  return categoriasDeVotacion(integrantes).map((t) => {
     const nominados = t.nominados.map((n) => ({ id: n.id, nombre: n.nombre, votos: r[t.id]?.[n.id] ?? 0 })).sort((a, b) => b.votos - a.votos);
     return { id: t.id, nombre: t.nombre, total: nominados.reduce((s, n) => s + n.votos, 0), nominados };
   });

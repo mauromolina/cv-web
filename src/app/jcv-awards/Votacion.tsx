@@ -13,7 +13,8 @@ type Props = {
   abierta: boolean;
   nombres: { id: string; nombre: string }[];
   categorias: Categoria[];
-  sigueComo: string | null;
+  /** Si ya había entrado y todavía no votó: quién es (el id sirve para que no se vote a sí mismo). */
+  sigueComo: { id: string; nombre: string } | null;
   cierre: string;
   ceremonia: string;
   lugar: string;
@@ -33,9 +34,14 @@ const GUARDADO = "jcv-elecciones";
 const LOGO = "/landing/jcv-logo.png";
 
 export function Votacion(props: Props) {
-  const { categorias } = props;
   const [pantalla, setPantalla] = useState<Pantalla>(props.sigueComo ? { p: "categoria", i: 0 } : { p: "entrar" });
-  const [nombre, setNombre] = useState(props.sigueComo ?? "");
+  const [nombre, setNombre] = useState(props.sigueComo?.nombre ?? "");
+  const [votanteId, setVotanteId] = useState(props.sigueComo?.id ?? "");
+  // En Joven del Año no aparece uno mismo.
+  const categorias = useMemo(
+    () => props.categorias.map((c) => (c.todos ? { ...c, nominados: c.nominados.filter((n) => n.id !== votanteId) } : c)),
+    [props.categorias, votanteId],
+  );
   const [elecciones, setElecciones] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [enviando, iniciar] = useTransition();
@@ -71,6 +77,7 @@ export function Votacion(props: Props) {
             const r = await entrar(id, digitos);
             if (r.tipo === "error") return setError(r.mensaje);
             setNombre(r.nombre);
+            setVotanteId(id);
             if (r.tipo === "ya-voto") return setPantalla({ p: "ya-voto", nombre: r.nombre, cuando: r.cuando });
             setElecciones({});
             setPantalla({ p: "categoria", i: 0 });
@@ -344,18 +351,41 @@ function Encabezado({ titulo, progreso, onVolver, total, actual }: { titulo: str
 function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterior, onSiguiente }: { categoria: Categoria; numero: number; total: number; elegido?: string; onElegir: (id: string) => void; onAnterior: () => void; onSiguiente: () => void }) {
   // De 6 nominados para arriba, la lista se achica un poco para que entre mejor en el celular.
   const muchos = categoria.nominados.length > 5;
+  // Joven del Año (son todos los del grupo): con buscador.
+  const [busca, setBusca] = useState("");
+  const q = sinTildes(busca.trim());
+  const lista = q ? categoria.nominados.filter((n) => sinTildes(n.nombre).includes(q)) : categoria.nominados;
+  const elegidoNombre = categoria.nominados.find((n) => n.id === elegido)?.nombre;
   return (
     <main className="movil entra">
       <Encabezado titulo={`Categoría ${numero} de ${total}`} progreso={(numero / (total + 1)) * 100} actual={numero} total={total} onVolver={onAnterior} />
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <h1 className="t-1" style={{ fontSize: 40 }}>
           {categoria.nombre}
-          <span className="pt">.</span>
         </h1>
-        <p className="small muted">Tocá a tu favorito. Podés cambiarlo antes de enviar.</p>
+        <p className="small muted">{categoria.todos ? "Buscá y tocá a tu favorito. No podés votarte a vos mismo." : "Tocá a tu favorito. Podés cambiarlo antes de enviar."}</p>
       </div>
+      {categoria.todos && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <input
+            className="input"
+            type="search"
+            placeholder="Buscar por nombre"
+            aria-label="Buscar por nombre"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+          {elegidoNombre && (
+            <span className="small muted">
+              Elegiste: <strong style={{ color: "var(--ink)" }}>{elegidoNombre}</strong>
+            </span>
+          )}
+        </div>
+      )}
       <div role="radiogroup" aria-label="Nominados" style={{ display: "flex", flexDirection: "column", gap: muchos ? 8 : 12 }}>
-        {categoria.nominados.map((n, i) => (
+        {lista.map((n, i) => (
           <button
             key={n.id}
             type="button"
@@ -363,8 +393,8 @@ function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterio
             role="radio"
             aria-checked={elegido === n.id}
             onClick={() => onElegir(n.id)}
-            // cada nominado entra un poco después que el anterior (cascada)
-            style={{ ...(muchos ? { padding: 10 } : {}), "--i": i } as React.CSSProperties}
+            // cada nominado entra un poco después que el anterior (cascada); en listas largas, solo los primeros 10
+            style={{ ...(muchos ? { padding: 10 } : {}), "--i": Math.min(i, 10) } as React.CSSProperties}
           >
             <Foto src={n.foto} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
             <span className="t-3" style={{ flex: 1 }}>
@@ -375,6 +405,7 @@ function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterio
             </span>
           </button>
         ))}
+        {categoria.todos && lista.length === 0 && <p className="small muted">No hay nadie con ese nombre. Probá con otra parte del nombre.</p>}
       </div>
       <div className="pie-fijo" style={{ display: "flex", gap: 10 }}>
         <button type="button" className="btn btn--ghost btn--lg" style={{ flex: 1 }} onClick={onAnterior}>
