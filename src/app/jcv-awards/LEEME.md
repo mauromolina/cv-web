@@ -49,6 +49,8 @@ Sin base configurada usa datos de prueba guardados en `.jcv-datos/prueba.json` (
 
 Panel → Integrantes → "Pegar lista del grupo": una persona por renglón, nombre y celular en cualquier orden. Si un celular ya está, no se repite. Los números quedan solo en la base, nunca en archivos.
 
+También se pueden pegar las columnas de la planilla exportada de WhatsApp (nombre ⇥ teléfono; el encabezado se saltea). Si en lugar del nombre viene un número (contacto no agendado), la persona entra **sin nombre y deshabilitada**: no aparece al buscar el nombre para votar, no puede votar (el servidor también la rechaza) ni aparece en Joven del Año, y no cuenta en "N personas". En Integrantes queda arriba de todo con "Sin nombre · deshabilitada" y el botón "Ponerle nombre"; al guardar un nombre con letras se habilita sola. Lo mismo si en "Agregar persona" se escribe un número como nombre.
+
 ## Contra la trampa
 
 - Se valida todo en el servidor; al celular solo le llegan los nombres.

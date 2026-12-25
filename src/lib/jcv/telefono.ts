@@ -1,4 +1,5 @@
 // JCV Awards · números de celular (Argentina).
+import { esSinNombre } from "./nombres";
 
 /** Deja solo los dígitos. */
 export const soloDigitos = (s: string) => s.replace(/\D/g, "");
@@ -38,12 +39,32 @@ export const oculto = (celular: string) => `•• ••••-${ultimos4(celul
  * Devuelve las personas que entendió y los renglones que no.
  */
 export function leerLista(texto: string) {
-  const personas: { nombre: string; celular: string }[] = [];
+  /** sinNombre: en lugar del nombre venía un número (contacto no agendado). Se guarda con nombre vacío. */
+  const personas: { nombre: string; celular: string; sinNombre: boolean }[] = [];
   const raros: string[] = [];
+  const pareceTelefono = (s: string) => !/\p{L}/u.test(s) && soloDigitos(s).length >= 8;
+  const guardar = (nombreCrudo: string, numero: string, r: string) => {
+    const celular = soloDigitos(numero);
+    const nombre = nombreCrudo.replace(/[,;:|\t–—-]+/g, " ").replace(/\s+/g, " ").trim();
+    if (celular.length < 8 || celular.length > 15) return void raros.push(r);
+    const sinNombre = !nombre || esSinNombre(nombre);
+    personas.push({ nombre: sinNombre ? "" : nombre, celular: normalizar(celular), sinNombre });
+  };
   for (const renglon of texto.split(/\r?\n/)) {
     // Las listas copiadas de WhatsApp traen caracteres invisibles de dirección del texto: afuera.
-    const r = renglon.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim();
+    const r = renglon.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").trim();
     if (!r) continue;
+    // El encabezado de la planilla (name / phone / formatted_number) no es una persona.
+    if (/^(name|nombre)\b/i.test(r) && /(phone|tel[eé]fono|celular|number)/i.test(r) && !/\d/.test(r)) continue;
+    // Columnas pegadas de una planilla (nombre ⇥ teléfono): el celular es la última columna que es solo número.
+    const celdas = r.split(/\t|;|\|/).map((c) => c.trim()).filter(Boolean);
+    if (celdas.length > 1) {
+      const k = celdas.findLastIndex(pareceTelefono);
+      if (k >= 0) {
+        guardar(celdas.filter((_, j) => j !== k).join(" "), celdas[k], r);
+        continue;
+      }
+    }
     const m = r.match(/\+?\d[\d\s().-]{6,}\d/);
     let numero = m ? m[0] : "";
     // "Juan 2 11 1234-5678": si el nombre termina en un número corto, ese número es del nombre, no del celular.
@@ -52,10 +73,11 @@ export function leerLista(texto: string) {
       while (partes.length > 1 && soloDigitos(partes[0]).length <= 2 && soloDigitos(partes.slice(1).join("")).length >= 10) partes = partes.slice(1);
       numero = partes.join(" ");
     }
-    const celular = soloDigitos(numero);
-    const nombre = (numero ? r.replace(numero, " ") : r).replace(/[,;:|\t–—-]+/g, " ").replace(/\s+/g, " ").trim();
-    if (celular.length < 8 || !nombre) raros.push(r);
-    else personas.push({ nombre, celular: normalizar(celular) });
+    if (!numero) {
+      raros.push(r);
+      continue;
+    }
+    guardar(r.replace(numero, " "), numero, r);
   }
   return { personas, raros };
 }

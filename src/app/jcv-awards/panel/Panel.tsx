@@ -32,6 +32,8 @@ export type Fila = {
   estado: "voto" | "falta" | "anulado";
   hora: string | null;
   repetido: boolean;
+  /** Entró con un número en lugar del nombre: deshabilitada (no vota ni aparece) hasta que le pongan nombre. */
+  sinNombre: boolean;
   juez: boolean;
   enJovenDelAno: boolean;
   revisar: string | null;
@@ -56,17 +58,30 @@ const ESTADO = { voto: "Votó", falta: "Falta", anulado: "Anulado" } as const;
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** Cómo se muestra el nombre en el panel (los que no tienen, sin dejar la celda vacía). */
+const nombreDe = (f: Fila) => (f.sinNombre ? "Sin nombre" : f.nombre);
+
 /** Pide el nombre nuevo y lo guarda. Devuelve el aviso si quedó repetido. */
 function pedirNombre(f: Fila, iniciar: (fn: () => Promise<void>) => void) {
   const nuevo = prompt(
-    f.repetido ? `Hay otra persona llamada ${f.nombre}. Poné un nombre que los distinga (por ejemplo, con el apellido completo o una inicial):` : `Nuevo nombre para ${f.nombre}:`,
-    f.nombre,
+    f.sinNombre
+      ? `Esta persona entró sin nombre (celular terminado en ${f.digitos}). Poné su nombre y apellido para que pueda votar:`
+      : f.repetido ? `Hay otra persona llamada ${f.nombre}. Poné un nombre que los distinga (por ejemplo, con el apellido completo o una inicial):` : `Nuevo nombre para ${f.nombre}:`,
+    f.sinNombre ? "" : f.nombre,
   );
-  if (nuevo === null || nuevo.trim() === f.nombre) return;
+  if (nuevo === null || !nuevo.trim() || nuevo.trim() === f.nombre) return;
   iniciar(async () => {
     const r = await cambiarNombre(f.id, nuevo);
     if (!r.ok) alert(r.mensaje);
   });
+}
+
+function SinNombre() {
+  return (
+    <span className="chip" style={{ minHeight: 24, fontSize: 12, marginLeft: 8, padding: "0 8px", background: "var(--nota-fondo)", color: "var(--nota-tinta)" }}>
+      Sin nombre · deshabilitada
+    </span>
+  );
 }
 
 function Repetido() {
@@ -99,8 +114,11 @@ export function Panel(props: Props) {
     return () => clearInterval(t);
   }, [router]);
 
-  const votaron = props.filas.filter((f) => f.estado === "voto").length;
-  const total = props.filas.length;
+  // Los que no tienen nombre no pueden votar: no cuentan en la participación.
+  const habilitadas = props.filas.filter((f) => !f.sinNombre);
+  const sinNombre = props.filas.length - habilitadas.length;
+  const votaron = habilitadas.filter((f) => f.estado === "voto").length;
+  const total = habilitadas.length;
   // Un grupo por nombre repetido ("Juan Pérez" y "juan perez" son el mismo): primer nombre tal como está y cuántos son.
   const grupos = new Map<string, { nombre: string; cuantos: number }>();
   for (const f of props.filas.filter((x) => x.repetido)) {
@@ -164,6 +182,19 @@ export function Panel(props: Props) {
             )}
           </div>
         )}
+        {sinNombre > 0 && (
+          <div className="ok" style={{ background: "var(--nota-fondo)", color: "var(--nota-tinta)", flexWrap: "wrap" }}>
+            <Alerta />
+            <span style={{ flex: "1 1 260px" }}>
+              {sinNombre === 1 ? "Hay 1 persona sin nombre" : `Hay ${sinNombre} personas sin nombre`} (en la lista venía el teléfono en lugar del nombre). No pueden votar ni aparecen en Joven del Año hasta que les pongas uno.
+            </span>
+            {pestana !== "int" && (
+              <button className="btn btn--ghost" style={{ minHeight: 36, fontSize: 14 }} onClick={() => setPestana("int")}>
+                Ir a Integrantes
+              </button>
+            )}
+          </div>
+        )}
         {props.hayQueBorrar && (
           <p className="aviso">
             <Alerta />
@@ -193,7 +224,7 @@ export function Panel(props: Props) {
           </div>
         </div>
 
-        {pestana === "part" && <Participacion {...props} votaron={votaron} total={total} ocupado={ocupado} iniciar={iniciar} />}
+        {pestana === "part" && <Participacion {...props} filas={habilitadas} votaron={votaron} total={total} ocupado={ocupado} iniciar={iniciar} />}
         {pestana === "int" && <Integrantes {...props} />}
         {pestana === "res" && <Resultados {...props} />}
       </main>
@@ -461,17 +492,22 @@ function Integrantes({ filas, fechaBorrado }: Props) {
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pegar, setPegar] = useState(false);
   const [lista, setLista] = useState("");
-  const [importado, setImportado] = useState<{ agregados: number; repetidos: number; raros: string[] } | null>(null);
+  const [importado, setImportado] = useState<{ agregados: number; repetidos: number; raros: string[]; sinNombre: number } | null>(null);
   const [confirmar, setConfirmar] = useState("");
   const [borrado, setBorrado] = useState<{ ok: boolean; mensaje: string } | null>(null);
   const [ocupado, iniciar] = useTransition();
 
-  const agregados = filas.filter((f) => f.origen === "agregado").length;
-  const jueces = filas.filter((f) => f.juez).length;
-  const enJoven = filas.filter((f) => f.enJovenDelAno).length;
+  // Los conteos son de las personas habilitadas; las que no tienen nombre van aparte.
+  const habilitadas = filas.filter((f) => !f.sinNombre);
+  const sinNombre = filas.length - habilitadas.length;
+  const agregados = habilitadas.filter((f) => f.origen === "agregado").length;
+  const jueces = habilitadas.filter((f) => f.juez).length;
+  const enJoven = habilitadas.filter((f) => f.enJovenDelAno).length;
   const visibles = useMemo(() => {
     const q = sinTildes(busca.trim());
-    return q ? filas.filter((f) => sinTildes(f.nombre).includes(q) || f.digitos.includes(q)) : filas;
+    const r = q ? filas.filter((f) => sinTildes(nombreDe(f)).includes(q) || f.digitos.includes(q)) : filas;
+    // Los que no tienen nombre, arriba de todo: son los que hay que arreglar.
+    return [...r.filter((f) => f.sinNombre), ...r.filter((f) => !f.sinNombre)];
   }, [filas, busca]);
 
   const mandar = (id: string) => {
@@ -492,7 +528,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span className="t-3">Quiénes pueden votar</span>
             <span className="cap muted">
-              {filas.length} personas · {agregados} {agregados === 1 ? "agregada" : "agregadas"} a mano · {jueces} {jueces === 1 ? "juez" : "jueces"} · {enJoven} en Joven del Año
+              {habilitadas.length} personas{sinNombre ? ` · ${sinNombre} sin nombre` : ""} · {agregados} {agregados === 1 ? "agregada" : "agregadas"} a mano · {jueces} {jueces === 1 ? "juez" : "jueces"} · {enJoven} en Joven del Año
             </span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
@@ -525,9 +561,9 @@ function Integrantes({ filas, fechaBorrado }: Props) {
             }}
           >
             <div className="campo">
-              <label htmlFor="lista">Una persona por renglón: nombre y celular</label>
+              <label htmlFor="lista">Una persona por renglón: nombre y celular (también podés pegar las columnas nombre y teléfono de una planilla)</label>
               <textarea id="lista" className="input" value={lista} onChange={(e) => setLista(e.target.value)} placeholder={"Juan Pérez, 11 1234-5678\nAna Gómez +54 9 11 2345-6789"} style={{ background: "var(--surface-raised)" }} />
-              <span className="cap muted">Si un celular ya está cargado, no se repite. Los números se guardan solo en la base de datos.</span>
+              <span className="cap muted">Si un celular ya está cargado, no se repite. Si en lugar del nombre viene un número, la persona entra deshabilitada hasta que le pongas nombre. Los números se guardan solo en la base de datos.</span>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <button className="btn" disabled={ocupado || !lista.trim()}>
@@ -536,6 +572,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
               {importado && (
                 <span className="small">
                   Se agregaron {importado.agregados}
+                  {importado.sinNombre ? ` · ${importado.sinNombre} sin nombre, ponéselo en la lista` : ""}
                   {importado.repetidos ? ` · ${importado.repetidos} ya estaban` : ""}
                   {importado.raros.length ? ` · ${importado.raros.length} renglones no se entendieron (quedaron en el cuadro)` : ""}.
                 </span>
@@ -573,7 +610,8 @@ function Integrantes({ filas, fechaBorrado }: Props) {
               {visibles.map((f) => (
                 <tr key={f.id}>
                   <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
-                    {f.nombre}
+                    {f.sinNombre ? <span className="muted" style={{ fontStyle: "italic", fontWeight: 500 }}>Sin nombre</span> : f.nombre}
+                    {f.sinNombre && <SinNombre />}
                     {f.repetido && <Repetido />}
                   </td>
                   <td className="tabular" style={{ whiteSpace: "nowrap" }}>
@@ -587,13 +625,13 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                   <td>
                     <label className="marca">
                       <input type="checkbox" checked={f.juez} disabled={ocupado} onChange={(e) => { const v = e.target.checked; iniciar(() => marcarIntegrante(f.id, { juez: v })); }} />
-                      <span className="sr">{f.nombre} es juez</span>
+                      <span className="sr">{nombreDe(f)} es juez</span>
                     </label>
                   </td>
                   <td>
                     <label className="marca">
                       <input type="checkbox" checked={f.enJovenDelAno} disabled={ocupado} onChange={(e) => { const v = e.target.checked; iniciar(() => marcarIntegrante(f.id, { enJovenDelAno: v })); }} />
-                      <span className="sr">{f.nombre} aparece en Joven del Año</span>
+                      <span className="sr">{nombreDe(f)} aparece en Joven del Año</span>
                     </label>
                   </td>
                   <td>
@@ -602,13 +640,19 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                     <button
                       className="btn btn--link"
-                      style={{ fontSize: 14, marginRight: 14, color: f.repetido ? "var(--accent-ink)" : undefined, fontWeight: f.repetido ? 700 : undefined }}
+                      style={{ fontSize: 14, marginRight: 14, color: f.repetido || f.sinNombre ? "var(--accent-ink)" : undefined, fontWeight: f.repetido || f.sinNombre ? 700 : undefined }}
                       disabled={ocupado}
                       onClick={() => pedirNombre(f, iniciar)}
                     >
-                      Cambiar nombre
+                      {f.sinNombre ? "Ponerle nombre" : "Cambiar nombre"}
                     </button>
-                    <button className="btn btn--link" style={{ fontSize: 14, marginRight: 14, gap: 6 }} disabled={ocupado} onClick={() => mandar(f.id)}>
+                    <button
+                      className="btn btn--link"
+                      style={{ fontSize: 14, marginRight: 14, gap: 6 }}
+                      disabled={ocupado || f.sinNombre}
+                      title={f.sinNombre ? "Primero ponele nombre" : undefined}
+                      onClick={() => mandar(f.id)}
+                    >
                       <WhatsApp style={{ width: 16, height: 16 }} />
                       Mandar link
                     </button>
@@ -618,7 +662,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                       disabled={ocupado}
                       onClick={() => {
                         const extra = f.estado === "voto" ? " Ya votó: su voto también se borra." : "";
-                        if (confirm(`¿Quitar a ${f.nombre} de la lista?${extra}`)) iniciar(() => quitarPersona(f.id));
+                        if (confirm(`¿Quitar a ${nombreDe(f)} de la lista?${extra}`)) iniciar(() => quitarPersona(f.id));
                       }}
                     >
                       Quitar

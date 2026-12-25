@@ -4,6 +4,7 @@ import Image from "next/image";
 import { datos, datosListos } from "@/lib/jcv/datos";
 import { votanteActual } from "@/lib/jcv/sesion";
 import { categoriasDeVotacion } from "@/lib/jcv/votacion";
+import { habilitado } from "@/lib/jcv/nombres";
 import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_CAMI, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
 import { Votacion } from "./Votacion";
 
@@ -30,7 +31,7 @@ export default async function JcvAwardsPage() {
   const [estado, integrantes, votos, id] = await Promise.all([d.estado(), d.integrantes(), d.votos(), votanteActual()]);
 
   // Si ya había entrado (y todavía no votó), sigue donde estaba.
-  const actual = id ? integrantes.find((i) => i.id === id) : undefined;
+  const actual = id ? integrantes.find((i) => i.id === id && habilitado(i)) : undefined;
   const sigue = actual && !votos.some((v) => v.integranteId === actual.id && !v.anulado) ? actual.nombre : null;
 
   return (
@@ -38,8 +39,8 @@ export default async function JcvAwardsPage() {
       <FondoVivo />
       <Votacion
         abierta={estado.votacionAbierta}
-        // Al celular solo le llegan los nombres, nunca los números.
-        nombres={integrantes.map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
+        // Al celular solo le llegan los nombres, nunca los números. Los que no tienen nombre todavía no aparecen.
+        nombres={integrantes.filter(habilitado).map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
         categorias={categoriasDeVotacion(integrantes)}
         sigueComo={sigue ? { id: actual!.id, nombre: sigue } : null}
         cierre={CIERRE_TEXTO}

@@ -12,6 +12,7 @@ import {
 } from "@/lib/jcv/config";
 import { categoriasDeVotacion } from "@/lib/jcv/votacion";
 import { ultimos4 } from "@/lib/jcv/telefono";
+import { habilitado } from "@/lib/jcv/nombres";
 import { cuando } from "@/lib/jcv/fechas";
 import { cerrarVotante, dispositivo, iniciarVotante, red, votanteActual } from "@/lib/jcv/sesion";
 
@@ -40,7 +41,8 @@ export async function entrar(integranteId: string, digitos: string): Promise<Res
   if (bloqueo) return { tipo: "error", mensaje: BLOQUEO_CELULAR(bloqueo) };
 
   const persona = typeof integranteId === "string" ? await d.integrante(integranteId) : null;
-  if (!persona) return { tipo: "error", mensaje: "Elegí tu nombre de la lista." };
+  // Sin nombre (entró de la lista con un número en lugar del nombre): no puede votar hasta que le pongan nombre.
+  if (!persona || !habilitado(persona)) return { tipo: "error", mensaje: "Elegí tu nombre de la lista." };
 
   if (persona.bloqueadoHasta && Date.parse(persona.bloqueadoHasta) > Date.now()) {
     const m = minutosHasta(persona.bloqueadoHasta);
@@ -82,7 +84,7 @@ export async function enviarVotos(elecciones: Record<string, string>): Promise<R
   const id = await votanteActual();
   if (!id) return { tipo: "error", mensaje: "Pasó mucho tiempo y se cerró tu sesión. Entrá de nuevo con tu nombre.", volver: true };
   const persona = await d.integrante(id);
-  if (!persona) return { tipo: "error", mensaje: "Tu nombre ya no está en la lista. Hablá con un organizador.", volver: true };
+  if (!persona || !habilitado(persona)) return { tipo: "error", mensaje: "Tu nombre ya no está en la lista. Hablá con un organizador.", volver: true };
   if (!(await d.estado()).votacionAbierta) return { tipo: "error", mensaje: "La votación está cerrada." };
 
   // Una elección válida por cada categoría, y nada más.

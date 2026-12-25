@@ -6,10 +6,11 @@ import { claveCorrecta, enPanel, iniciarPanel, salirDelPanel } from "@/lib/jcv/s
 import { formatear, leerLista, normalizar, paraWhatsApp, soloDigitos } from "@/lib/jcv/telefono";
 import { linkWhatsApp, LINK_VOTACION } from "@/lib/jcv/config";
 import { categoriasDeVotacion } from "@/lib/jcv/votacion";
-import { claveNombre, limpiarNombre } from "@/lib/jcv/nombres";
+import { claveNombre, esSinNombre, limpiarNombre } from "@/lib/jcv/nombres";
 
 /** Si ya hay otra persona con ese nombre, devuelve el aviso para mostrar. */
 async function avisoRepetido(nombre: string, menosId?: string) {
+  if (esSinNombre(nombre)) return "";
   const otros = (await datos().integrantes()).filter((i) => i.id !== menosId && claveNombre(i.nombre) === claveNombre(nombre));
   return otros.length ? ` Ojo: ya hay otra persona llamada ${nombre}. Cambiale el nombre a una de las dos para que cada uno sepa cuál es el suyo.` : "";
 }
@@ -52,14 +53,18 @@ export async function agregarPersona(nombre: string, celular: string): Promise<{
   await exigirPanel();
   const n = limpiarNombre(nombre);
   const c = normalizar(celular);
-  if (n.length < 2) return { ok: false, mensaje: "Poné el nombre y apellido." };
+  if (!n) return { ok: false, mensaje: "Poné el nombre y apellido." };
   if (soloDigitos(c).length < 8) return { ok: false, mensaje: "Revisá el celular: tiene que tener código de área y número." };
+  // Si en el nombre pusieron un número, se guarda igual pero deshabilitada hasta que tenga nombre.
+  const sinNombre = esSinNombre(n);
+  if (!sinNombre && n.length < 2) return { ok: false, mensaje: "Poné el nombre y apellido." };
   const aviso = await avisoRepetido(n);
-  const agregados = await datos().agregar([{ nombre: n, celular: c, origen: "agregado" }]);
+  const agregados = await datos().agregar([{ nombre: sinNombre ? "" : n, celular: c, origen: "agregado" }]);
   refresh();
-  return agregados
-    ? { ok: true, mensaje: `Listo, ${n} ya puede votar con los dígitos ${c.slice(-4)}.${aviso}` }
-    : { ok: false, mensaje: "Ese celular ya está en la lista." };
+  if (!agregados) return { ok: false, mensaje: "Ese celular ya está en la lista." };
+  return sinNombre
+    ? { ok: false, mensaje: `Se agregó, pero sin nombre: queda deshabilitada (no puede votar) hasta que le pongas un nombre con letras en la lista.` }
+    : { ok: true, mensaje: `Listo, ${n} ya puede votar con los dígitos ${c.slice(-4)}.${aviso}` };
 }
 
 /** Marca a alguien como Juez, o lo saca / lo vuelve a poner en Joven del Año (por ejemplo, adultos y mentores). */
@@ -77,7 +82,7 @@ export async function marcarIntegrante(integranteId: string, marcas: { juez?: bo
     limpias.juez !== undefined ? (limpias.juez ? "es juez" : "ya no es juez") : "",
     limpias.enJovenDelAno !== undefined ? (limpias.enJovenDelAno ? "aparece en Joven del Año" : "no aparece en Joven del Año") : "",
   ].filter(Boolean);
-  await d.registrarEvento("marcas-cambiadas", `${p.nombre}: ${que.join(", ")}`);
+  await d.registrarEvento("marcas-cambiadas", `${p.nombre || "(sin nombre)"}: ${que.join(", ")}`);
   refresh();
 }
 
@@ -89,11 +94,19 @@ export async function cambiarNombre(integranteId: string, nombre: string): Promi
   const n = limpiarNombre(nombre);
   if (n.length < 2) return { ok: false, mensaje: "Poné el nombre y apellido." };
   if (n.length > 60) return { ok: false, mensaje: "El nombre es muy largo." };
+  // Un número no es un nombre: así nunca queda guardado un teléfono donde va el nombre.
+  if (esSinNombre(n)) return { ok: false, mensaje: "Poné un nombre con letras, no un número." };
+  const estabaSinNombre = esSinNombre(p.nombre);
   await d.renombrar(integranteId, n);
-  await d.registrarEvento("nombre-cambiado", `${p.nombre} → ${n}`);
+  // Si no tenía nombre, el anterior era vacío o un número: no lo registramos.
+  await d.registrarEvento(
+    estabaSinNombre ? "nombre-puesto" : "nombre-cambiado",
+    estabaSinNombre ? `${n} (ya puede votar)` : `${p.nombre} → ${n}`,
+  );
   const aviso = await avisoRepetido(n, integranteId);
   refresh();
-  return { ok: !aviso, mensaje: aviso ? aviso.trim() : `Listo, ahora figura como ${n}.` };
+  const listo = estabaSinNombre ? `Listo, ${n} ya está habilitada y puede votar.` : `Listo, ahora figura como ${n}.`;
+  return { ok: !aviso, mensaje: aviso ? aviso.trim() : listo };
 }
 
 export async function liberarCelulares() {
@@ -109,16 +122,22 @@ export async function quitarPersona(integranteId: string) {
   const d = datos();
   const p = await d.integrante(integranteId);
   await d.quitar(integranteId);
-  if (p) await d.registrarEvento("persona-quitada", p.nombre);
+  if (p) await d.registrarEvento("persona-quitada", p.nombre || "(sin nombre)");
   refresh();
 }
 
-export async function importarLista(texto: string): Promise<{ agregados: number; repetidos: number; raros: string[] }> {
+export async function importarLista(
+  texto: string,
+): Promise<{ agregados: number; repetidos: number; raros: string[]; sinNombre: number }> {
   await exigirPanel();
+  const d = datos();
   const { personas, raros } = leerLista(texto);
-  const agregados = await datos().agregar(personas.map((p) => ({ ...p, origen: "grupo" as const })));
+  const antes = new Set((await d.integrantes()).map((i) => i.celular));
+  const agregados = await d.agregar(personas.map((p) => ({ nombre: p.nombre, celular: p.celular, origen: "grupo" as const })));
+  // Cuántas de las que entraron recién quedaron sin nombre (los repetidos no cuentan).
+  const sinNombre = new Set(personas.filter((p) => p.sinNombre && !antes.has(p.celular)).map((p) => p.celular)).size;
   refresh();
-  return { agregados, repetidos: personas.length - agregados, raros };
+  return { agregados, repetidos: personas.length - agregados, raros, sinNombre };
 }
 
 /** Los números completos solo viajan al navegador cuando tocás "Mostrar números". */
@@ -133,7 +152,7 @@ export async function numerosCompletos(): Promise<Record<string, string>> {
 export async function linkParaMandar(integranteId: string): Promise<string | null> {
   await exigirPanel();
   const p = await datos().integrante(integranteId);
-  if (!p) return null;
+  if (!p || esSinNombre(p.nombre)) return null;
   const nombre = p.nombre.split(" ")[0];
   return linkWhatsApp(
     paraWhatsApp(p.celular),

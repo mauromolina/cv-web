@@ -2,7 +2,7 @@
 import type { Integrante, Voto } from "@/lib/jcv/datos";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { hora } from "@/lib/jcv/fechas";
-import { claveNombre } from "@/lib/jcv/nombres";
+import { claveNombre, esSinNombre } from "@/lib/jcv/nombres";
 import type { Fila } from "./Panel";
 
 export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
@@ -18,7 +18,7 @@ export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
 
   // Nombres repetidos: en la pantalla de votar se ven iguales y alguien puede elegir el que no es.
   const cuantos = new Map<string, number>();
-  for (const i of integrantes) cuantos.set(claveNombre(i.nombre), (cuantos.get(claveNombre(i.nombre)) ?? 0) + 1);
+  for (const i of integrantes.filter((i) => !esSinNombre(i.nombre))) cuantos.set(claveNombre(i.nombre), (cuantos.get(claveNombre(i.nombre)) ?? 0) + 1);
 
   return integrantes.map((i) => {
     const v = vigente.get(i.id);
@@ -31,7 +31,8 @@ export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
       origen: i.origen,
       estado: v ? "voto" : anulado.has(i.id) ? "anulado" : "falta",
       hora: v ? hora(v.hora) : null,
-      repetido: (cuantos.get(claveNombre(i.nombre)) ?? 0) > 1,
+      sinNombre: esSinNombre(i.nombre),
+      repetido: !esSinNombre(i.nombre) && (cuantos.get(claveNombre(i.nombre)) ?? 0) > 1,
       juez: i.juez,
       enJovenDelAno: i.enJovenDelAno,
       revisar: otros.length ? `Mismo celular que ${otros.join(", ")}` : null,
