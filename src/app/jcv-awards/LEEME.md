@@ -41,7 +41,7 @@ Sin base configurada usa datos de prueba guardados en `.jcv-datos/prueba.json` (
 
 - La última categoría, **Joven del Año**, no tiene lista fija: aparecen todos los integrantes marcados "En Joven del Año" (panel → Integrantes). Tiene buscador y nadie se ve a sí mismo; el servidor también rechaza el voto a uno mismo.
 - Adultos y mentores votan igual, pero hay que **destildarles** "En Joven del Año" para que no aparezcan como opción.
-- La casilla **Juez** es solo una marca (por ahora no cambia nada de la votación). Alguien puede ser juez y aparecer en Joven del Año (Fede, Cami) o ser juez y no aparecer (Demián).
+- El voto de quien tenga tildado **Juez** vale **2 puntos** en cada categoría; el de los demás, 1 (`PUNTOS_JUEZ` en `src/lib/jcv/datos/tipos.ts`). Se cuenta con la marca del momento: si tildás o destildás Juez después de que votó, sus puntos cambian. Resultados y revelación muestran puntos. Alguien puede ser juez y aparecer en Joven del Año (Fede, Cami) o ser juez y no aparecer (Demián).
 - En la revelación, Joven del Año presenta a los 5 más votados (más si empatan en el 5.º lugar, hasta 8).
 - Si a alguien le sacás la marca después de que lo votaron, esos votos dejan de contar en los resultados.
 

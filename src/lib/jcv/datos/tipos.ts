@@ -12,7 +12,7 @@ export type Integrante = {
   fallos: number;
   bloqueadoHasta: string | null;
   creado: string;
-  /** Marca de Juez (solo se ve en el panel; puede votar igual que todos). */
+  /** Marca de Juez: su voto vale PUNTOS_JUEZ puntos en cada categoría (el de los demás, 1). */
   juez: boolean;
   /** Si aparece como opción en "Joven del Año". Adultos y mentores van en false. */
   enJovenDelAno: boolean;
@@ -35,7 +35,10 @@ export type Estado = {
 
 export type Evento = { tipo: string; detalle: string; hora: string };
 
-/** ternaId → nominadoId → cantidad de votos (solo votos no anulados). */
+/** ternaId → nominadoId → puntos (solo votos no anulados; el voto de un juez vale PUNTOS_JUEZ, el resto 1). */
+/** Cuánto vale el voto de alguien marcado como Juez. Se aplica al contar, con la marca de ese momento. */
+export const PUNTOS_JUEZ = 2;
+
 export type Resultados = Record<string, Record<string, number>>;
 
 export type NuevoIntegrante = { nombre: string; celular: string; origen: Origen };

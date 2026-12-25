@@ -1,7 +1,7 @@
 // JCV Awards · datos en una base Postgres (Neon, Supabase o cualquier otra).
 // Las tablas se crean solas la primera vez (todas empiezan con jcv_, no se mezclan con nada más).
 import { randomUUID } from "node:crypto";
-import type { Datos, Estado, Integrante, Resultados, Voto } from "./tipos";
+import { PUNTOS_JUEZ, type Datos, type Estado, type Integrante, type Resultados, type Voto } from "./tipos";
 
 type Fila = Record<string, unknown>;
 export type Consulta = (texto: string, params?: unknown[]) => Promise<Fila[]>;
@@ -212,9 +212,10 @@ export function crearDatosSql(ej: Ejecutor): Datos {
     },
     async resultados() {
       const filas = await q(
-        `select e.terna_id, e.nominado_id, count(*)::int as votos
-         from jcv_elecciones e join jcv_votos v on v.id = e.voto_id
+        `select e.terna_id, e.nominado_id, sum(case when i.juez then $1 else 1 end)::int as votos
+         from jcv_elecciones e join jcv_votos v on v.id = e.voto_id join jcv_integrantes i on i.id = v.integrante_id
          where not v.anulado group by e.terna_id, e.nominado_id`,
+        [PUNTOS_JUEZ],
       );
       const r: Resultados = {};
       for (const f of filas) {

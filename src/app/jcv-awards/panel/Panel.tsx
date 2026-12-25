@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Alerta, Buscar, Candado, Copiar, Ojo, Pantalla, WhatsApp } from "@/components/jcv/Iconos";
 import { claveNombre } from "@/lib/jcv/nombres";
+import { PUNTOS_JUEZ } from "@/lib/jcv/datos/tipos";
 import {
   agregarPersona,
   anularVoto,
@@ -598,7 +599,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
                 <th>Nombre</th>
                 <th>Celular</th>
                 <th>Origen</th>
-                <th title="Solo es una marca: vota igual que todos">Juez</th>
+                <th title={`Su voto vale ${PUNTOS_JUEZ} puntos en cada categoría`}>Juez ({PUNTOS_JUEZ} pts)</th>
                 <th title="Si aparece como opción en Joven del Año. Sacá a adultos y mentores.">En Joven del Año</th>
                 <th>Estado</th>
                 <th>
@@ -786,12 +787,14 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
           </p>
         </section>
       ) : (
+        <>
+        <p className="small muted">Son puntos, no votos: el voto de un juez vale {PUNTOS_JUEZ} puntos y el de los demás, 1.</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
           {resultados.map((t, i) => (
             <section key={t.id} className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span className="cap muted">
-                  Categoría {i + 1} · {t.total} votos
+                  Categoría {i + 1} · {t.total} {t.total === 1 ? "punto" : "puntos"}
                 </span>
                 <span className="t-3">{t.nombre}</span>
               </div>
@@ -811,6 +814,7 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
             </section>
           ))}
         </div>
+        </>
       )}
       <PorcentajeRevelacion mostrar={mostrarPorcentaje} />
     </>

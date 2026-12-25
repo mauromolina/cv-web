@@ -3,7 +3,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Datos, Estado, Evento, Integrante, Resultados, Voto } from "./tipos";
+import { PUNTOS_JUEZ, type Datos, type Estado, type Evento, type Integrante, type Resultados, type Voto } from "./tipos";
 
 type Intento = { fallos: number; desde: string; bloqueadoHasta: string | null };
 type Archivo = {
@@ -152,11 +152,14 @@ export const datosArchivo: Datos = {
   resultados: () =>
     enCola(async () => {
       const r: Resultados = {};
-      for (const v of (await leer()).votos) {
+      const a = await leer();
+      const jueces = new Set(a.integrantes.filter((i) => i.juez).map((i) => i.id));
+      for (const v of a.votos) {
         if (v.anulado) continue;
+        const puntos = jueces.has(v.integranteId) ? PUNTOS_JUEZ : 1;
         for (const [t, n] of Object.entries(v.elecciones)) {
           r[t] ??= {};
-          r[t][n] = (r[t][n] ?? 0) + 1;
+          r[t][n] = (r[t][n] ?? 0) + puntos;
         }
       }
       return r;
