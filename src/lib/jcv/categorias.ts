@@ -55,6 +55,7 @@ export const CATEGORIAS: Categoria[] = [
     "Valentina Mesaric",
     "Matías Segovia",
     "Daniela Acosta",
+    "Morena Sarmiento",
   ]),
   categoria("adorador", "Joven Adorador del Año", ["Valentina Marrero", "Ludmila Diakovsky", "Mateo Marrero", "Sofía Almirón", "Valentín Marrero"], false),
   categoria("testimonio", "Testimonio del Año", ["Cecilia", "Ana", "Ezequiel", "Alicia", "Moira y Demián", "Fernando", "Matías", "Diego"]),
