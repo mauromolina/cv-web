@@ -89,9 +89,9 @@ Para eso cada nominado de las categorías fijas tiene que estar **vinculado** co
 
 ## Fotos de los nominados
 
-- `public/jcv-awards/nominados/<slug>.jpg` (800×800, para la revelación) y `chico/<slug>.jpg` (240×240, para la lista del celular). Se arman con `python3 scripts/jcv-recortar-fotos.py <originales> public/jcv-awards/nominados`: recorte cuadrado con la cara centrada y sin datos EXIF (ubicación, etc.).
+- `public/jcv-awards/nominados/<slug>.jpg` (800×800, para la revelación) y `chico/<slug>.jpg` (240×240, para la lista del celular). Se arman con `scripts/jcv-caras.swift` (detecta las caras con Vision de la Mac) y `scripts/jcv-recortar-fotos.py` (instrucciones arriba del script): todas con el mismo encuadre (la cara ocupa ~45 % del alto, centrada en la nariz) y sin datos EXIF (ubicación, etc.).
 - La lista de las que existen está en `src/lib/jcv/fotos.ts`: si agregás una, sumala ahí. Las que faltan se ven con las iniciales, sin pedir nada.
-- Una persona sin foto propia usa la de su otra nominación si es la misma persona (ej. "Matías" vinculado a Matías Segovia). En Joven del Año, cada uno usa la foto de su nominación.
+- Una persona sin foto propia usa la de su otra nominación si es la misma persona (ej. "Matías" vinculado a Matías Segovia). En la lista de Joven del Año del celular no hay fotos (no hay de todos); en la revelación, los finalistas que son nominados usan la suya.
 - **Revelación sin Wi-Fi**: al abrirla baja todas las fotos y las guarda en memoria; abajo a la derecha dice "Cargando fotos N/M…" y después "Fotos listas". Desde ahí, aunque se corte internet, se ven igual. Abrila con internet un rato antes y no recargues la página.
 - Originales y recortes también en el vault: `JCV Awards/Fotos nominados`.
 

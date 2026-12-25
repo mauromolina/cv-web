@@ -1,4 +1,4 @@
 Fotos de los nominados: <slug>.jpg (800×800, revelación) y chico/<slug>.jpg (240×240, votación).
-Se generan con scripts/jcv-recortar-fotos.py (recorte cuadrado y sin datos EXIF) y se anotan en src/lib/jcv/fotos.ts.
+Se generan con scripts/jcv-caras.swift + scripts/jcv-recortar-fotos.py (mismo encuadre de cara en todas, sin datos EXIF) y se anotan en src/lib/jcv/fotos.ts.
 El slug es el nombre del nominado en minúscula, sin tildes y con guiones (demian, moira-y-demian, sofia-almiron).
 Si falta una, se ven las iniciales. Originales en el vault: JCV Awards/Fotos nominados.

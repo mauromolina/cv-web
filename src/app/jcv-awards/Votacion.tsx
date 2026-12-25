@@ -403,9 +403,10 @@ function VotarCategoria({ categoria, numero, total, elegido, votanteId, onElegir
               disabled={propia}
               onClick={() => !propia && onElegir(n.id)}
               // cada nominado entra un poco después que el anterior (cascada); en listas largas, solo los primeros 10
-              style={{ ...(muchos ? { padding: 10 } : {}), "--i": Math.min(i, 10) } as React.CSSProperties}
+              style={{ ...(categoria.todos ? { padding: "14px 16px", minHeight: 56 } : muchos ? { padding: 10 } : {}), "--i": Math.min(i, 10) } as unknown as React.CSSProperties}
             >
-              <Foto src={fotoChica(n.foto)} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
+              {/* En Joven del Año no hay fotos de todos: solo el nombre, para que la lista sea pareja. */}
+              {!categoria.todos && <Foto src={fotoChica(n.foto)} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />}
               <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                 <span className="t-3">{n.nombre}</span>
                 {propia && <span className="sos-vos">Sos vos · no te podés votar</span>}

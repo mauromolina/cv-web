@@ -1,30 +1,47 @@
-# JCV Awards · recorta las fotos de los nominados en cuadrado y saca los datos EXIF (ubicación, etc.).
-# Uso: python3 scripts/jcv-recortar-fotos.py <carpeta-de-originales> public/jcv-awards/nominados
-# Genera <slug>.jpg (800×800, revelación) y chico/<slug>.jpg (240×240, votación).
-# Para una foto nueva: sumala a M con (slug, centro x, centro y, fracción del lado corto) y a src/lib/jcv/fotos.ts.
-import sys, os
+# Uso (en una Mac):
+#   swiftc -O scripts/jcv-caras.swift -o /tmp/jcv-caras && /tmp/jcv-caras <originales>/* > /tmp/caras.jsonl
+#   python3 scripts/jcv-recortar-fotos.py <originales> public/jcv-awards/nominados /tmp/caras.jsonl
+# Para una foto nueva: sumala a SLUG y su slug a src/lib/jcv/fotos.ts.
+# JCV Awards · recorta las fotos con el mismo encuadre: la cara ocupa ~45 % del alto del cuadrado,
+# centrada a lo ancho y con su centro al 42 % desde arriba. Las caras salen de caras.jsonl (Vision de macOS).
+# Sin EXIF. 800×800 (revelación) y chico/ 240×240 (votación).
+import sys, os, json
 from PIL import Image, ImageOps
-src, dst = sys.argv[1], sys.argv[2]
-# archivo → (slug, cx, cy, fracción del lado corto)
-M = {
- "Abril.jpg": ("abril-fernandez", .5, .25, 1), "Alexis.jpg": ("alexis-villalva", .55, .3, 1),
- "Alicia.jpg": ("alicia", .55, .35, 1), "Ana.jpg": ("ana", .58, .42, .8),
- "Antonella Fernandez.jpg": ("antonella-fernandez", .5, .35, 1), "Cecilia.jpg": ("cecilia", .5, .56, .75),
- "Daniela.jpg": ("daniela-acosta", .45, .5, 1), "Demian.jpg": ("demian", .56, .5, .62),
- "Diego.jpeg": ("diego", .5, .42, .6), "Ezequiel.jpg": ("ezequiel", .52, .35, .7),
- "Gabriela.jpeg": ("gabriela", .45, .4, .85), "Ludmila.jpg": ("ludmila-diakovsky", .5, .3, 1),
- "Mateo Marrero.JPG": ("mateo-marrero", .52, .4, .6), "Matias Segovia.jpg": ("matias-segovia", .5, .42, .75),
- "Milagros.jpg": ("milagros-fernandez", .48, .4, .85), "Moira y Demian.jpg": ("moira-y-demian", .48, .5, 1),
- "Morena Lopez.jpg": ("morena-lopez", .5, .33, 1), "Paloma.jpeg": ("paloma-fontanet", .5, .5, 1),
- "Sofia Almiron.jpg": ("sofia-almiron", .55, .33, 1), "Valentin.jpg": ("valentin-marrero", .45, .42, .85),
- "Valentina Marrero.jpg": ("valentina-marrero", .5, .42, 1), "Valentina Mesaric.jpg": ("valentina-mesaric", .47, .35, 1),
-}
+src, dst, caras_path = sys.argv[1], sys.argv[2], sys.argv[3]
+SLUG = {"Abril.jpg": "abril-fernandez", "Alexis.jpg": "alexis-villalva", "Alicia.jpg": "alicia", "Ana.jpg": "ana",
+ "Antonella Fernandez.jpg": "antonella-fernandez", "Cecilia.jpg": "cecilia", "Daniela.jpg": "daniela-acosta", "Demian.jpg": "demian",
+ "Diego.jpeg": "diego", "Ezequiel.jpg": "ezequiel", "Gabriela.jpeg": "gabriela", "Ludmila.jpg": "ludmila-diakovsky",
+ "Mateo Marrero.JPG": "mateo-marrero", "Matias Segovia.jpg": "matias-segovia", "Milagros.jpg": "milagros-fernandez",
+ "Moira y Demian.jpg": "moira-y-demian", "Morena Lopez.jpg": "morena-lopez", "Paloma.jpeg": "paloma-fontanet",
+ "Sofia Almiron.jpg": "sofia-almiron", "Valentin.jpg": "valentin-marrero", "Valentina Marrero.jpg": "valentina-marrero",
+ "Valentina Mesaric.jpg": "valentina-mesaric"}
+DOBLES = {"Moira y Demian.jpg"}  # usan las dos caras
+CARA, ALTURA, MIN_LADO = 0.45, 0.46, 400
+# Corrimiento horizontal a mano (fracción del lado), cuando la cara detectada queda corrida
+CORRER = {}
+# Fotos con gente atrás: la cara que va es la más cercana a este punto (x, y de 0 a 1)
+ELEGIR = {}
+# Caras que el detector no encuentra (ej. cabeza para arriba): caja a mano (x, y, ancho, alto de 0 a 1)
+MANUAL = {"Ana.jpg": [0.4179, 0.2336, 0.2066, 0.2066]}
+caras = {d["f"]: d["caras"] for d in map(json.loads, open(caras_path))}
+caras.update({f: [c] for f, c in MANUAL.items()})
 os.makedirs(os.path.join(dst, "chico"), exist_ok=True)
-for f, (slug, cx, cy, fr) in M.items():
-    im = ImageOps.exif_transpose(Image.open(os.path.join(src, f))).convert("RGB")
-    w, h = im.size; lado = int(min(w, h) * fr)
-    x = min(max(int(cx * w - lado / 2), 0), w - lado); y = min(max(int(cy * h - lado / 2), 0), h - lado)
+for f, slug in SLUG.items():
+    im = ImageOps.exif_transpose(Image.open(os.path.join(src, f))).convert("RGB"); w, h = im.size
+    cs = sorted(caras[f], key=lambda c: -c[2] * c[3])
+    if f in ELEGIR:
+        ex, ey = ELEGIR[f]
+        cs = sorted(caras[f], key=lambda c: (c[0] + c[2] / 2 - ex) ** 2 + (c[1] + c[3] / 2 - ey) ** 2)
+    usar = cs[:2] if f in DOBLES else cs[:1]
+    x0 = min(c[0] for c in usar) * w; y0 = min(c[1] for c in usar) * h
+    x1 = max(c[0] + c[2] for c in usar) * w; y1 = max(c[1] + c[3] for c in usar) * h
+    fw, fh = x1 - x0, y1 - y0
+    lado = max(fh / CARA, fw * (1.35 if f in DOBLES else 1 / 0.6), MIN_LADO)
+    lado = int(min(lado, w, h))
+    cx, cy = (x0 + x1) / 2 + CORRER.get(f, 0) * min(lado, w, h), (y0 + y1) / 2
+    if len(usar) == 1 and len(usar[0]) > 5: cx = usar[0][5] * w  # centrar en la nariz (más preciso que la caja)
+    x = int(min(max(cx - lado / 2, 0), w - lado)); y = int(min(max(cy - ALTURA * lado, 0), h - lado))
     c = im.crop((x, y, x + lado, y + lado))
     for tam, carpeta, q in ((800, "", 82), (240, "chico", 80)):
-        c.resize((tam, tam), Image.LANCZOS).save(os.path.join(dst, carpeta, slug + ".jpg"), "JPEG", quality=q, optimize=True, progressive=True)  # sin EXIF
-    print(slug, f"{lado}px de origen")
+        c.resize((tam, tam), Image.LANCZOS).save(os.path.join(dst, carpeta, slug + ".jpg"), "JPEG", quality=q, optimize=True, progressive=True)
+    print(f"{slug}: lado {lado}px, cara {fh / lado:.0%}")
