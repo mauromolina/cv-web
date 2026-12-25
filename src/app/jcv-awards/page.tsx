@@ -41,7 +41,7 @@ export default async function JcvAwardsPage() {
         abierta={estado.votacionAbierta}
         // Al celular solo le llegan los nombres, nunca los números. Los que no tienen nombre todavía no aparecen.
         nombres={integrantes.filter(habilitado).map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
-        categorias={categoriasDeVotacion(integrantes)}
+        categorias={categoriasDeVotacion(integrantes, estado.vinculos)}
         sigueComo={sigue ? { id: actual!.id, nombre: sigue } : null}
         cierre={CIERRE_TEXTO}
         ceremonia={CEREMONIA_TEXTO}

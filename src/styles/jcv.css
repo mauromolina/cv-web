@@ -194,6 +194,15 @@
 @keyframes jcv-nominado { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
 .jcv .radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; display: grid; place-items: center; color: transparent; }
 .jcv .opcion[aria-checked="true"] .radio { border-color: var(--action); background: var(--action); color: var(--on-action); }
+/* La opción propia: se ve (sabe que está nominado) pero no se elige. Tranquila, sin pinta de error. */
+.jcv .opcion--propia { cursor: default; border-style: dashed; border-color: var(--jcv-lila-claro); background-color: transparent; }
+.jcv .opcion--propia:active { transform: none; }
+.jcv .opcion--propia .foto, .jcv .opcion--propia .t-3 { opacity: 0.72; }
+.jcv .sos-vos { align-self: flex-start; display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--jcv-blanco-frio); background: rgba(167, 139, 250, 0.22); border: 1px solid rgba(201, 195, 240, 0.45); }
+.jcv .nominado-aviso { color: var(--jcv-lila-claro); }
+.jcv:not(.noche) .opcion--propia { border-color: var(--line-strong); }
+.jcv:not(.noche) .sos-vos { color: var(--ink); background: var(--surface-sunken); border-color: var(--line-strong); }
+.jcv:not(.noche) .nominado-aviso { color: var(--ink-muted); }
 .jcv .foto { flex: none; border-radius: var(--r-md); background: var(--surface-sunken); color: var(--ink-muted); display: grid; place-items: center; overflow: hidden; font-family: var(--display); font-weight: 800;  position: relative; }
 .jcv .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* filo de luz por encima de la foto */

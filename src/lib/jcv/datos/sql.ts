@@ -62,7 +62,7 @@ const aIntegrante = (f: Fila): Integrante => ({
   enJovenDelAno: f.en_joven !== false,
 });
 
-const ESTADO_INICIAL: Estado = { votacionAbierta: true, mostrarPorcentaje: true };
+const ESTADO_INICIAL: Estado = { votacionAbierta: true, mostrarPorcentaje: true, vinculos: {} };
 
 export function crearDatosSql(ej: Ejecutor): Datos {
   let listo: Promise<void> | null = null;

@@ -8,14 +8,20 @@
 //   La misma foto sirve para todas las categorías donde aparece esa persona. Si no está, se ven las iniciales.
 // - PENDIENTE (ver "Para confirmar" en la nota): Valentín / Valentina Marrero, y nombres sin apellido.
 
-export type Nominado = { id: string; nombre: string; foto?: string };
+export type Nominado = {
+  id: string;
+  nombre: string;
+  foto?: string;
+  /** Ids de los integrantes que son este nominado ("Moira y Demián" → dos). No se pueden votar a sí mismos. */
+  personas?: string[];
+};
 /** `seVota: false` → la categoría existe en la ceremonia pero no entra en la votación web. */
 export type Categoria = {
   id: string;
   nombre: string;
   seVota: boolean;
   nominados: Nominado[];
-  /** "Joven del Año": los nominados son los integrantes (no una lista fija); hay buscador y nadie se vota a sí mismo. */
+  /** "Joven del Año": los nominados son los integrantes (no una lista fija); hay buscador. */
   todos?: boolean;
 };
 
@@ -65,7 +71,7 @@ export function categoriaJovenDelAno(integrantes: { id: string; nombre: string }
     seVota: true,
     todos: true,
     nominados: integrantes
-      .map((i) => ({ id: i.id, nombre: i.nombre, foto: fotoDe(i.nombre) }))
+      .map((i) => ({ id: i.id, nombre: i.nombre, foto: fotoDe(i.nombre), personas: [i.id] }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
   };
 }

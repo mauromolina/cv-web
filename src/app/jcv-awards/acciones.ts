@@ -10,7 +10,7 @@ import {
   MAX_INTENTOS_RED,
   VENTANA_INTENTOS_MINUTOS,
 } from "@/lib/jcv/config";
-import { categoriasDeVotacion } from "@/lib/jcv/votacion";
+import { categoriasDeVotacion, esElMismo } from "@/lib/jcv/votacion";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { habilitado } from "@/lib/jcv/nombres";
 import { cuando } from "@/lib/jcv/fechas";
@@ -85,15 +85,17 @@ export async function enviarVotos(elecciones: Record<string, string>): Promise<R
   if (!id) return { tipo: "error", mensaje: "Pasó mucho tiempo y se cerró tu sesión. Entrá de nuevo con tu nombre.", volver: true };
   const persona = await d.integrante(id);
   if (!persona || !habilitado(persona)) return { tipo: "error", mensaje: "Tu nombre ya no está en la lista. Hablá con un organizador.", volver: true };
-  if (!(await d.estado()).votacionAbierta) return { tipo: "error", mensaje: "La votación está cerrada." };
+  const estado = await d.estado();
+  if (!estado.votacionAbierta) return { tipo: "error", mensaje: "La votación está cerrada." };
 
   // Una elección válida por cada categoría, y nada más.
   const limpias: Record<string, string> = {};
-  for (const t of categoriasDeVotacion(await d.integrantes())) {
+  for (const t of categoriasDeVotacion(await d.integrantes(), estado.vinculos)) {
     const n = elecciones?.[t.id];
-    // En Joven del Año nadie puede votarse a sí mismo.
-    if (t.todos && n === persona.id) return { tipo: "error", mensaje: `En ${t.nombre} no podés votarte a vos mismo. Elegí a otra persona.` };
-    if (!t.nominados.some((x) => x.id === n)) return { tipo: "error", mensaje: `Te falta elegir en ${t.nombre}.` };
+    const elegido = t.nominados.find((x) => x.id === n);
+    if (!elegido) return { tipo: "error", mensaje: `Te falta elegir en ${t.nombre}.` };
+    // Nadie puede votarse a sí mismo, en ninguna categoría (tampoco si es parte de un nominado doble).
+    if (esElMismo(elegido, persona.id)) return { tipo: "error", mensaje: `En ${t.nombre} no podés votarte a vos mismo. Elegí a otra persona.` };
     limpias[t.id] = n;
   }
 

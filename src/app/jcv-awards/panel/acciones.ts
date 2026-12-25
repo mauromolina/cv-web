@@ -6,6 +6,8 @@ import { claveCorrecta, enPanel, iniciarPanel, salirDelPanel } from "@/lib/jcv/s
 import { formatear, leerLista, normalizar, paraWhatsApp, soloDigitos } from "@/lib/jcv/telefono";
 import { linkWhatsApp, LINK_VOTACION } from "@/lib/jcv/config";
 import { categoriasDeVotacion } from "@/lib/jcv/votacion";
+import { vinculos } from "@/lib/jcv/vinculos";
+import { NINGUNO } from "@/lib/jcv/datos/tipos";
 import { claveNombre, esSinNombre, limpiarNombre } from "@/lib/jcv/nombres";
 
 /** Si ya hay otra persona con ese nombre, devuelve el aviso para mostrar. */
@@ -83,6 +85,26 @@ export async function marcarIntegrante(integranteId: string, marcas: { juez?: bo
     limpias.enJovenDelAno !== undefined ? (limpias.enJovenDelAno ? "aparece en Joven del Año" : "no aparece en Joven del Año") : "",
   ].filter(Boolean);
   await d.registrarEvento("marcas-cambiadas", `${p.nombre || "(sin nombre)"}: ${que.join(", ")}`);
+  refresh();
+}
+
+/** Dice a mano quién de la lista es un nominado. valor: id del integrante, NINGUNO ("no está en la lista") o "" (volver a automático). */
+export async function vincularNominado(clave: string, valor: string): Promise<void> {
+  await exigirPanel();
+  const d = datos();
+  const [estado, integrantes] = await Promise.all([d.estado(), d.integrantes()]);
+  const v = vinculos(integrantes, estado.vinculos).find((x) => x.clave === clave);
+  if (!v || typeof valor !== "string") return;
+  const persona = integrantes.find((i) => i.id === valor);
+  if (valor && valor !== NINGUNO && !persona) return;
+  const nuevos = { ...estado.vinculos };
+  if (valor) nuevos[clave] = valor;
+  else delete nuevos[clave];
+  await d.cambiarEstado({ vinculos: nuevos });
+  await d.registrarEvento(
+    "nominado-vinculado",
+    `${v.nombre} → ${valor === NINGUNO ? "no está en la lista" : persona ? persona.nombre : "automático"}`,
+  );
   refresh();
 }
 

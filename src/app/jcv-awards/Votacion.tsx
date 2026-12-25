@@ -37,11 +37,8 @@ export function Votacion(props: Props) {
   const [pantalla, setPantalla] = useState<Pantalla>(props.sigueComo ? { p: "categoria", i: 0 } : { p: "entrar" });
   const [nombre, setNombre] = useState(props.sigueComo?.nombre ?? "");
   const [votanteId, setVotanteId] = useState(props.sigueComo?.id ?? "");
-  // En Joven del Año no aparece uno mismo.
-  const categorias = useMemo(
-    () => props.categorias.map((c) => (c.todos ? { ...c, nominados: c.nominados.filter((n) => n.id !== votanteId) } : c)),
-    [props.categorias, votanteId],
-  );
+  // Uno se ve en las categorías donde está nominado, pero no se puede elegir (ver VotarCategoria).
+  const categorias = props.categorias;
   const [elecciones, setElecciones] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [enviando, iniciar] = useTransition();
@@ -98,6 +95,7 @@ export function Votacion(props: Props) {
         numero={i + 1}
         total={categorias.length}
         elegido={elecciones[t.id]}
+        votanteId={votanteId}
         onElegir={(n) => setElecciones((e) => ({ ...e, [t.id]: n }))}
         onAnterior={() => {
           if (i > 0) return setPantalla({ p: "categoria", i: i - 1 });
@@ -348,14 +346,18 @@ function Encabezado({ titulo, progreso, onVolver, total, actual }: { titulo: str
   );
 }
 
-function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterior, onSiguiente }: { categoria: Categoria; numero: number; total: number; elegido?: string; onElegir: (id: string) => void; onAnterior: () => void; onSiguiente: () => void }) {
+function VotarCategoria({ categoria, numero, total, elegido, votanteId, onElegir, onAnterior, onSiguiente }: { categoria: Categoria; numero: number; total: number; elegido?: string; votanteId: string; onElegir: (id: string) => void; onAnterior: () => void; onSiguiente: () => void }) {
   // De 6 nominados para arriba, la lista se achica un poco para que entre mejor en el celular.
   const muchos = categoria.nominados.length > 5;
   // Joven del Año (son todos los del grupo): con buscador.
   const [busca, setBusca] = useState("");
   const q = sinTildes(busca.trim());
   const lista = q ? categoria.nominados.filter((n) => sinTildes(n.nombre).includes(q)) : categoria.nominados;
-  const elegidoNombre = categoria.nominados.find((n) => n.id === elegido)?.nombre;
+  // La opción propia (o un nominado doble del que es parte) se ve, pero no se puede elegir.
+  const esPropia = (n: { personas?: string[] }) => !!votanteId && !!n.personas?.includes(votanteId);
+  const estaNominado = categoria.nominados.some(esPropia);
+  const elegidoValido = categoria.nominados.find((n) => n.id === elegido && !esPropia(n));
+  const elegidoNombre = elegidoValido?.nombre;
   return (
     <main className="movil entra">
       <Encabezado titulo={`Categoría ${numero} de ${total}`} progreso={(numero / (total + 1)) * 100} actual={numero} total={total} onVolver={onAnterior} />
@@ -363,7 +365,8 @@ function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterio
         <h1 className="t-1" style={{ fontSize: 40 }}>
           {categoria.nombre}
         </h1>
-        <p className="small muted">{categoria.todos ? "Buscá y tocá a tu favorito. No podés votarte a vos mismo." : "Tocá a tu favorito. Podés cambiarlo antes de enviar."}</p>
+        <p className="small muted">{categoria.todos ? "Buscá y tocá a tu favorito." : "Tocá a tu favorito. Podés cambiarlo antes de enviar."}</p>
+        {estaNominado && !categoria.todos && <p className="small nominado-aviso">¡Estás nominado en esta categoría! Tu nombre se ve, pero no te podés votar.</p>}
       </div>
       {categoria.todos && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -385,33 +388,41 @@ function VotarCategoria({ categoria, numero, total, elegido, onElegir, onAnterio
         </div>
       )}
       <div role="radiogroup" aria-label="Nominados" style={{ display: "flex", flexDirection: "column", gap: muchos ? 8 : 12 }}>
-        {lista.map((n, i) => (
-          <button
-            key={n.id}
-            type="button"
-            className="opcion opcion--entra"
-            role="radio"
-            aria-checked={elegido === n.id}
-            onClick={() => onElegir(n.id)}
-            // cada nominado entra un poco después que el anterior (cascada); en listas largas, solo los primeros 10
-            style={{ ...(muchos ? { padding: 10 } : {}), "--i": Math.min(i, 10) } as React.CSSProperties}
-          >
-            <Foto src={n.foto} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
-            <span className="t-3" style={{ flex: 1 }}>
-              {n.nombre}
-            </span>
-            <span className="radio">
-              <Check style={{ width: 14, height: 14, strokeWidth: 3 }} />
-            </span>
-          </button>
-        ))}
+        {lista.map((n, i) => {
+          const propia = esPropia(n);
+          return (
+            <button
+              key={n.id}
+              type="button"
+              className={`opcion opcion--entra${propia ? " opcion--propia" : ""}`}
+              role="radio"
+              aria-checked={!propia && elegido === n.id}
+              aria-disabled={propia || undefined}
+              disabled={propia}
+              onClick={() => !propia && onElegir(n.id)}
+              // cada nominado entra un poco después que el anterior (cascada); en listas largas, solo los primeros 10
+              style={{ ...(muchos ? { padding: 10 } : {}), "--i": Math.min(i, 10) } as React.CSSProperties}
+            >
+              <Foto src={n.foto} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
+              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                <span className="t-3">{n.nombre}</span>
+                {propia && <span className="sos-vos">Sos vos · no te podés votar</span>}
+              </span>
+              {!propia && (
+                <span className="radio">
+                  <Check style={{ width: 14, height: 14, strokeWidth: 3 }} />
+                </span>
+              )}
+            </button>
+          );
+        })}
         {categoria.todos && lista.length === 0 && <p className="small muted">No hay nadie con ese nombre. Probá con otra parte del nombre.</p>}
       </div>
       <div className="pie-fijo" style={{ display: "flex", gap: 10 }}>
         <button type="button" className="btn btn--ghost btn--lg" style={{ flex: 1 }} onClick={onAnterior}>
           Anterior
         </button>
-        <button type="button" className="btn btn--lg" style={{ flex: 2 }} disabled={!elegido} onClick={onSiguiente}>
+        <button type="button" className="btn btn--lg" style={{ flex: 2 }} disabled={!elegidoValido} onClick={onSiguiente}>
           Siguiente
           <Flecha />
         </button>

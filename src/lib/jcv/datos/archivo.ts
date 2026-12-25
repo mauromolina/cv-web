@@ -23,7 +23,7 @@ function semilla(): Archivo {
     const n = String(i + 1).padStart(2, "0");
     return { id: randomUUID(), nombre: `Integrante ${n}`, celular: `11000001${n}`, origen: "grupo", fallos: 0, bloqueadoHasta: null, creado: ahora, juez: false, enJovenDelAno: true };
   });
-  return { estado: { votacionAbierta: true, mostrarPorcentaje: true }, integrantes, votos: [], eventos: [] };
+  return { estado: { votacionAbierta: true, mostrarPorcentaje: true, vinculos: {} }, integrantes, votos: [], eventos: [] };
 }
 
 // Una sola cola para que dos pedidos al mismo tiempo no pisen el archivo.
@@ -61,7 +61,11 @@ function cambiar<T>(fn: (a: Archivo) => T): Promise<T> {
 const sinElecciones = ({ elecciones: _e, ...v }: Archivo["votos"][number]): Voto => v; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 export const datosArchivo: Datos = {
-  estado: () => enCola(async () => (await leer()).estado),
+  estado: () =>
+    enCola(async () => {
+      const e = (await leer()).estado;
+      return { ...e, vinculos: e.vinculos ?? {} }; // archivos viejos no tienen vínculos
+    }),
   cambiarEstado: (c) => cambiar((a) => void (a.estado = { ...a.estado, ...c })),
 
   integrantes: () => enCola(async () => (await leer()).integrantes),

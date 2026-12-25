@@ -8,6 +8,8 @@ import { CIERRE_TEXTO, FECHA_BORRADO, LINK_VOTACION } from "@/lib/jcv/config";
 import { Ingresar } from "./Ingresar";
 import { Panel } from "./Panel";
 import { armarFilas, pasoLaFecha } from "./filas";
+import { vinculos } from "@/lib/jcv/vinculos";
+import { habilitado } from "@/lib/jcv/nombres";
 
 export const metadata: Metadata = { title: "JCV Awards · Panel" };
 
@@ -47,6 +49,8 @@ export default async function PanelPage() {
         <FondoVivo />
       <Panel
         filas={filas}
+        vinculos={vinculos(integrantes, estado.vinculos)}
+        personas={integrantes.filter(habilitado).map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
         celularesBloqueados={celularesBloqueados}
         abierta={estado.votacionAbierta}
         mostrarPorcentaje={estado.mostrarPorcentaje}

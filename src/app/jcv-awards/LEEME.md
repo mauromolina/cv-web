@@ -45,6 +45,16 @@ Sin base configurada usa datos de prueba guardados en `.jcv-datos/prueba.json` (
 - En la revelación, Joven del Año presenta a los 5 más votados (más si empatan en el 5.º lugar, hasta 8).
 - Si a alguien le sacás la marca después de que lo votaron, esos votos dejan de contar en los resultados.
 
+## Nadie se vota a sí mismo
+
+En todas las categorías el nominado ve su opción con "Sos vos · no te podés votar", pero no la puede elegir; el servidor también rechaza el autovoto. En Joven del Año es igual (antes uno no se veía).
+
+Para eso cada nominado de las categorías fijas tiene que estar **vinculado** con su persona de la lista (`src/lib/jcv/vinculos.ts`):
+- Solo, por nombre: nombre completo igual, o nombre de pila si hay **una sola** persona con ese primer nombre.
+- Panel → Integrantes → "Nominados y quién es cada uno en la lista": corregí los **Dudosos** (más de un posible), los **Sin vincular** y revisá los "Por nombre". "No está en la lista" para quien no vota (por ejemplo, un adulto que no está en el grupo).
+- "Moira y Demián" no se vincula aparte: usa lo que elijas para "Moira" y para "Demián", y ninguno de los dos puede votar esa opción.
+- Los vínculos a mano se guardan en la base (estado). Arriba del panel hay un aviso mientras falte alguno.
+
 ## Cargar la lista del grupo
 
 Panel → Integrantes → "Pegar lista del grupo": una persona por renglón, nombre y celular en cualquier orden. Si un celular ya está, no se repite. Los números quedan solo en la base, nunca en archivos.

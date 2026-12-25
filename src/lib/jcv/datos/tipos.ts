@@ -31,7 +31,13 @@ export type Voto = {
 export type Estado = {
   votacionAbierta: boolean;
   mostrarPorcentaje: boolean;
+  /** Vínculos puestos a mano en el panel: nombre del nominado (slug) → id del integrante, o NINGUNO.
+   *  Los que no están acá se vinculan solos por nombre (ver src/lib/jcv/vinculos.ts). */
+  vinculos: Record<string, string>;
 };
+
+/** Valor de vínculo para "este nominado no está en la lista" (no vota, nada que bloquear). */
+export const NINGUNO = "-";
 
 export type Evento = { tipo: string; detalle: string; hora: string };
 

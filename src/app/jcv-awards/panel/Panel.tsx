@@ -5,13 +5,15 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Alerta, Buscar, Candado, Copiar, Ojo, Pantalla, WhatsApp } from "@/components/jcv/Iconos";
 import { claveNombre } from "@/lib/jcv/nombres";
-import { PUNTOS_JUEZ } from "@/lib/jcv/datos/tipos";
+import { NINGUNO, PUNTOS_JUEZ } from "@/lib/jcv/datos/tipos";
+import type { Vinculo } from "@/lib/jcv/vinculos";
 import {
   agregarPersona,
   anularVoto,
   borrarLista,
   cambiarNombre,
   marcarIntegrante,
+  vincularNominado,
   cambiarPorcentaje,
   cambiarVotacion,
   desbloquear,
@@ -50,6 +52,10 @@ type Props = {
   cierre: string;
   link: string;
   datosDePrueba: boolean;
+  /** Qué integrante es cada nominado de las categorías fijas (para que nadie se vote a sí mismo). */
+  vinculos: Vinculo[];
+  /** Personas habilitadas, para elegir el vínculo a mano. */
+  personas: { id: string; nombre: string }[];
   hayQueBorrar: boolean;
   fechaBorrado: string;
 };
@@ -128,6 +134,8 @@ export function Panel(props: Props) {
     else grupos.set(claveNombre(f.nombre), { nombre: f.nombre, cuantos: 1 });
   }
   const repetidos = [...grupos.values()].map((g) => `${g.nombre} (${g.cuantos})`);
+  // Nominados que todavía no se sabe quién son en la lista: podrían votarse a sí mismos.
+  const sinVincular = props.vinculos.filter((v) => v.estado === "sin" || v.estado === "dudoso");
 
   return (
     <div style={{ padding: 8 }}>
@@ -196,6 +204,19 @@ export function Panel(props: Props) {
             )}
           </div>
         )}
+        {sinVincular.length > 0 && props.filas.length > 0 && (
+          <div className="ok" style={{ background: "var(--nota-fondo)", color: "var(--nota-tinta)", flexWrap: "wrap" }}>
+            <Alerta />
+            <span style={{ flex: "1 1 260px" }}>
+              {sinVincular.length === 1 ? "Hay 1 nominado sin vincular" : `Hay ${sinVincular.length} nominados sin vincular`} con la lista: {sinVincular.map((v) => v.nombre).join(", ")}. Elegí quién es cada uno para que no se pueda votar a sí mismo.
+            </span>
+            {pestana !== "int" && (
+              <button className="btn btn--ghost" style={{ minHeight: 36, fontSize: 14 }} onClick={() => setPestana("int")}>
+                Ir a Integrantes
+              </button>
+            )}
+          </div>
+        )}
         {props.hayQueBorrar && (
           <p className="aviso">
             <Alerta />
@@ -226,7 +247,12 @@ export function Panel(props: Props) {
         </div>
 
         {pestana === "part" && <Participacion {...props} filas={habilitadas} votaron={votaron} total={total} ocupado={ocupado} iniciar={iniciar} />}
-        {pestana === "int" && <Integrantes {...props} />}
+        {pestana === "int" && (
+          <>
+            <Integrantes {...props} />
+            <Nominados vinculos={props.vinculos} personas={props.personas} />
+          </>
+        )}
         {pestana === "res" && <Resultados {...props} />}
       </main>
     </div>
@@ -751,6 +777,100 @@ function Integrantes({ filas, fechaBorrado }: Props) {
 }
 
 /* ---------------- Resultados ---------------- */
+
+const ESTADO_VINCULO: Record<Vinculo["estado"], { texto: string; pendiente: boolean }> = {
+  auto: { texto: "Por nombre", pendiente: false },
+  manual: { texto: "Elegido a mano", pendiente: false },
+  ninguno: { texto: "No está en la lista", pendiente: false },
+  dudoso: { texto: "Dudoso", pendiente: true },
+  sin: { texto: "Sin vincular", pendiente: true },
+};
+
+/** Quién de la lista es cada nominado. Así la opción propia se ve pero no se puede votar. */
+function Nominados({ vinculos, personas }: { vinculos: Vinculo[]; personas: { id: string; nombre: string }[] }) {
+  const [ocupado, iniciar] = useTransition();
+  const nombre = new Map(personas.map((p) => [p.id, p.nombre]));
+  const filas = [...vinculos].sort((a, b) => Number(ESTADO_VINCULO[b.estado].pendiente) - Number(ESTADO_VINCULO[a.estado].pendiente) || a.nombre.localeCompare(b.nombre, "es"));
+  return (
+    <section className="card" style={{ padding: "8px 0 0" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 2, padding: "12px 16px" }}>
+        <span className="t-3">Nominados y quién es cada uno en la lista</span>
+        <span className="cap muted">
+          Así nadie se puede votar a sí mismo: ve su opción, pero no la puede elegir. Se vinculan solos por nombre; completá los dudosos y los que falten antes de abrir la votación. &quot;Moira y Demián&quot; usa lo que elijas para cada uno.
+        </span>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th>Nominado</th>
+              <th>Estado</th>
+              <th>Es…</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((v) => {
+              const e = ESTADO_VINCULO[v.estado];
+              const valor = v.estado === "manual" ? (v.integranteId ?? "") : v.estado === "ninguno" ? NINGUNO : "";
+              const auto =
+                v.estado === "auto" && v.integranteId
+                  ? `Automático: ${nombre.get(v.integranteId) ?? "?"}`
+                  : v.estado === "dudoso"
+                    ? `Elegí quién es (hay ${v.candidatos.length} posibles)`
+                    : "Elegí quién es (no hay nadie con ese nombre)";
+              return (
+                <tr key={v.clave}>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{v.nombre}</div>
+                    <div className="cap muted">{v.categorias.join(" · ")}</div>
+                  </td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    <span className="chip" style={{ minHeight: 26, fontSize: 12, padding: "0 10px", ...(e.pendiente ? { background: "var(--nota-fondo)", color: "var(--nota-tinta)" } : {}) }}>
+                      {e.texto}
+                      {v.estado === "dudoso" ? ` · ${v.candidatos.length} posibles` : ""}
+                    </span>
+                  </td>
+                  <td>
+                    <select
+                      className="input"
+                      aria-label={`Quién es ${v.nombre} en la lista`}
+                      value={valor}
+                      disabled={ocupado}
+                      onChange={(ev) => {
+                        const nuevo = ev.target.value;
+                        iniciar(() => vincularNominado(v.clave, nuevo));
+                      }}
+                      style={{ minHeight: 40, fontSize: 15, background: "var(--surface-raised)", maxWidth: 320 }}
+                    >
+                      <option value="">{auto}</option>
+                      {v.candidatos.length > 0 && (
+                        <optgroup label="Posibles">
+                          {v.candidatos.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.nombre}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <optgroup label="Toda la lista">
+                        {personas.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.nombre}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <option value={NINGUNO}>No está en la lista (no vota)</option>
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
 function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
   const [resultados, setResultados] = useState<ResultadoCategoria[] | null>(null);
