@@ -58,7 +58,7 @@ export const CATEGORIAS: Categoria[] = [
     "Morena Sarmiento",
   ]),
   categoria("adorador", "Joven Adorador del Año", ["Valentina Marrero", "Ludmila Diakovsky", "Mateo Marrero", "Sofía Almirón", "Valentín Marrero"], false),
-  categoria("testimonio", "Testimonio del Año", ["Cecilia", "Ana", "Ezequiel", "Alicia", "Moira y Demián", "Fernando", "Matías", "Diego"]),
+  categoria("testimonio", "Testimonio del Año", ["Cecilia", "Ana", "Ezequiel", "Alicia", "Moira y Demián", "Fernando", "Matías Rodríguez", "Diego"]),
 ];
 
 /** Las que se votan en la web (decidido 2026-12-24: la 1, 2, 4 y 6; la 3 y la 5 no se votan).

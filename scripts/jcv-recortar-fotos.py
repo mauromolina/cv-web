@@ -16,7 +16,7 @@ SLUG = {"Abril.jpg": "abril-fernandez", "Alexis.jpg": "alexis-villalva", "Alicia
  "Sofia Almiron.jpg": "sofia-almiron", "Valentin.jpg": "valentin-marrero", "Valentina Marrero.jpg": "valentina-marrero",
  "Valentina Mesaric.jpg": "valentina-mesaric",
  "Morena Sarmiento.jpg": "morena-sarmiento", "Matias Vilalta.jpg": "matias-vilalta", "Fernando.JPG": "fernando",
- "Matias Rodriguez.jpeg": "matias"}  # "Matías" de Testimonio
+ "Matias Rodriguez.jpeg": "matias-rodriguez", "Moira.jpeg": "moira"}
 DOBLES = {"Moira y Demian.jpg"}  # usan las dos caras
 CARA, ALTURA, MIN_LADO = 0.45, 0.46, 400
 # Corrimiento horizontal a mano (fracción del lado), cuando la cara detectada queda corrida
