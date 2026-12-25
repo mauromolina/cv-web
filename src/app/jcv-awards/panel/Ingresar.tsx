@@ -16,7 +16,7 @@ export function Ingresar({ configurada }: { configurada: boolean }) {
           </span>
         </div>
         <h1 className="t-1" style={{ fontSize: 36 }}>
-          Solo organizadores<span className="pt">.</span>
+          Solo organizadores
         </h1>
         {configurada ? (
           <>

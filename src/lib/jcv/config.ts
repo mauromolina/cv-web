@@ -11,7 +11,7 @@ export const WHATSAPP_ORGANIZADOR = "";
 /** Textos por defecto del cierre y de la ceremonia. Se cambian desde el panel (Integrantes →
  *  "Fechas que ven todos") sin volver a publicar; esto es solo lo que se ve si nunca se tocaron. */
 export const CIERRE_TEXTO = "sábado 26/12 a las 22 h";
-export const CEREMONIA_TEXTO = "[Día de la ceremonia] · [hora]";
+export const CEREMONIA_TEXTO = "Sábado 26/12";
 export const CEREMONIA_LUGAR = "Triunvirato 2765, Quilmes Oeste";
 
 /** Link público de la votación (el que se manda al grupo). */

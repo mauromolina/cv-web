@@ -245,7 +245,7 @@ export function Panel(props: Props) {
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <h1 className="t-1" style={{ fontSize: "clamp(36px, 6vw, 48px)" }}>
-              Así va la votación<span className="pt">.</span>
+              Así va la votación
             </h1>
             <p className="small muted">Cierra el {props.cierre}. Ves quién votó, nunca qué votó cada uno.</p>
           </div>
@@ -827,7 +827,7 @@ function FechasQueVen({ cierre, ceremonia }: { cierre: string; ceremonia: string
       <div className="campo">
         <label htmlFor="txt-ceremonia">Ceremonia</label>
         <div style={{ display: "flex", gap: 8 }}>
-          <input id="txt-ceremonia" className="input" value={e} onChange={(ev) => setE(ev.target.value)} placeholder="Domingo 27/12 · 19 h" style={{ background: "var(--surface-raised)", flex: 1, minWidth: 0 }} />
+          <input id="txt-ceremonia" className="input" value={e} onChange={(ev) => setE(ev.target.value)} placeholder="Sábado 26/12" style={{ background: "var(--surface-raised)", flex: 1, minWidth: 0 }} />
           <button type="button" className="btn btn--ghost" disabled={ocupado || e.trim() === ceremonia} onClick={() => guardar("ceremonia", e)}>
             Guardar
           </button>
@@ -947,7 +947,7 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
         <section className="noche" style={{ borderRadius: 24, padding: "64px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 18, textAlign: "center" }}>
           <Candado style={{ width: 40, height: 40, color: "var(--accent)" }} />
           <h2 className="t-2" style={{ fontSize: "clamp(30px, 5vw, 40px)" }}>
-            Los resultados están guardados<span className="pt">.</span>
+            Los resultados están guardados
           </h2>
           <p className="lead muted" style={{ maxWidth: 560 }}>
             Se ven categoría por categoría en la pantalla de revelación, durante la ceremonia. Así nadie se entera antes.

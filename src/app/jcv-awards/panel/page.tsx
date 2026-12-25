@@ -30,7 +30,7 @@ export default async function PanelPage() {
         <FondoVivo />
         <main style={{ maxWidth: 560, margin: "0 auto", padding: "80px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
           <h1 className="t-1" style={{ fontSize: 40 }}>
-            Falta conectar la base de datos<span className="pt">.</span>
+            Falta conectar la base de datos
           </h1>
           <p className="lead muted">Agregá la variable JCV_DATABASE_URL en Vercel (Settings → Environment Variables) y volvé a publicar.</p>
         </main>

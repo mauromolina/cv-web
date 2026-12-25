@@ -443,7 +443,7 @@ function Revisar({ categorias, elecciones, nombre, error, enviando, onCambiar, o
       <Encabezado titulo="Último paso" progreso={100} actual={categorias.length} total={categorias.length} onVolver={() => onCambiar(categorias.length - 1)} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <h1 className="t-1" style={{ fontSize: 40 }}>
-          Revisá tus votos<span className="pt">.</span>
+          Revisá tus votos
         </h1>
         <p className="small muted">Votando como {nombre}.</p>
       </div>
@@ -494,17 +494,12 @@ function Revisar({ categorias, elecciones, nombre, error, enviando, onCambiar, o
 function Listo({ nombre, ceremonia, lugar }: { nombre: string; ceremonia: string; lugar: string }) {
   return (
     <main className="movil entra" style={{ paddingTop: 24 }}>
-      <div style={{ position: "relative", height: 260, borderRadius: 24, overflow: "hidden", flex: "none" }}>
-        <Image src="/landing/jovenes/09.jpg" alt="Chicos de Jóvenes CV sonriendo en una reunión" fill sizes="480px" style={{ objectFit: "cover", objectPosition: "center 30%" }} priority />
-        <div style={{ position: "absolute", inset: "auto 0 0 0", height: "60%", background: "var(--velo-foto)" }} />
-        <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: "var(--foto-filo)", background: "var(--destello)", pointerEvents: "none" }} />
-        <div style={{ position: "absolute", left: 16, bottom: 16, width: 56, height: 56, borderRadius: "50%", background: "var(--action)", display: "grid", placeItems: "center" }}>
-          <Check style={{ width: 28, height: 28, color: "var(--on-action)", strokeWidth: 2.5 }} />
-        </div>
+      <div style={{ width: 64, height: 64, borderRadius: "50%", background: "var(--action)", display: "grid", placeItems: "center", flex: "none", marginTop: 40 }}>
+        <Check style={{ width: 32, height: 32, color: "var(--on-action)", strokeWidth: 2.5 }} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <h1 className="t-hero" style={{ fontSize: 72 }}>
-          Votaste<span className="pt">.</span>
+          Votaste
         </h1>
         <p className="lead muted">Gracias, {nombre}. Tus votos ya están guardados y nadie va a ver qué elegiste.</p>
       </div>
@@ -535,7 +530,7 @@ function YaVoto({ nombre, cuando, whatsapp, onOtroNombre }: { nombre: string; cu
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <h1 className="t-1" style={{ fontSize: 48 }}>
-          Este nombre ya votó<span className="pt">.</span>
+          Este nombre ya votó
         </h1>
         <p className="lead muted">
           {nombre} votó {cuando}.
@@ -578,7 +573,7 @@ function Cerrada() {
     <main className="movil entra" style={{ justifyContent: "center" }}>
       <Image src={LOGO} alt="Jóvenes CV" width={56} height={56} />
       <h1 className="t-1" style={{ fontSize: 48 }}>
-        La votación cerró<span className="pt">.</span>
+        La votación cerró
       </h1>
       <p className="lead muted">Gracias a todos los que votaron. Los ganadores se conocen en la ceremonia.</p>
     </main>

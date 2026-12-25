@@ -19,7 +19,7 @@ export default async function JcvAwardsPage() {
         <main className="movil" style={{ justifyContent: "center" }}>
           <Image src="/landing/jcv-logo.png" alt="Jóvenes CV" width={56} height={56} />
           <h1 className="t-1" style={{ fontSize: 48 }}>
-            Estamos preparando la votación<span className="pt">.</span>
+            Estamos preparando la votación
           </h1>
           <p className="lead muted">Volvé en un rato. Te avisamos por el grupo cuando esté abierta.</p>
         </main>
