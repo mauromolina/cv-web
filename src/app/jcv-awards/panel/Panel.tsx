@@ -14,6 +14,7 @@ import {
   cambiarNombre,
   marcarIntegrante,
   vincularNominado,
+  cambiarTexto,
   cambiarPorcentaje,
   cambiarVotacion,
   desbloquear,
@@ -50,6 +51,7 @@ type Props = {
   mostrarPorcentaje: boolean;
   resultadosVistos: { veces: number; ultima: string } | null;
   cierre: string;
+  ceremonia: string;
   link: string;
   datosDePrueba: boolean;
   /** Tablas que la API pública de Supabase podría leer (RLS apagado o con políticas). Vacío = todo bien. */
@@ -527,7 +529,7 @@ function Buscador({ valor, onCambio }: { valor: string; onCambio: (v: string) =>
 
 /* ---------------- Integrantes ---------------- */
 
-function Integrantes({ filas, fechaBorrado }: Props) {
+function Integrantes({ filas, fechaBorrado, cierre, ceremonia }: Props) {
   const [numeros, setNumeros] = useState<Record<string, string> | null>(null);
   const [busca, setBusca] = useState("");
   const [nuevoNombre, setNuevoNombre] = useState("");
@@ -726,6 +728,7 @@ function Integrantes({ filas, fechaBorrado }: Props) {
       </section>
 
       <aside style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 16 }}>
+        <FechasQueVen cierre={cierre} ceremonia={ceremonia} />
         <form
           className="card"
           style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}
@@ -793,6 +796,52 @@ function Integrantes({ filas, fechaBorrado }: Props) {
 }
 
 /* ---------------- Resultados ---------------- */
+
+/** Cierre y ceremonia: se cambian acá sin publicar de nuevo (por ejemplo, si se alarga la votación). */
+function FechasQueVen({ cierre, ceremonia }: { cierre: string; ceremonia: string }) {
+  const [c, setC] = useState(cierre);
+  const [e, setE] = useState(ceremonia);
+  const [msj, setMsj] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [ocupado, iniciar] = useTransition();
+  const guardar = (cual: "cierre" | "ceremonia", texto: string) =>
+    iniciar(async () => {
+      const r = await cambiarTexto(cual, texto);
+      setMsj({ ok: r.ok, texto: r.mensaje });
+    });
+  return (
+    <div className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <span className="t-3">Fechas que ven todos</span>
+        <span className="small muted">La votación no se cierra sola: alguien toca &quot;Cerrar votación&quot; arriba. Esto es solo el texto.</span>
+      </div>
+      <div className="campo">
+        <label htmlFor="txt-cierre">La votación cierra el…</label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input id="txt-cierre" className="input" value={c} onChange={(ev) => setC(ev.target.value)} placeholder="sábado 26/12 a las 22 h" style={{ background: "var(--surface-raised)", flex: 1, minWidth: 0 }} />
+          <button type="button" className="btn btn--ghost" disabled={ocupado || c.trim() === cierre} onClick={() => guardar("cierre", c)}>
+            Guardar
+          </button>
+        </div>
+        <span className="cap muted">Se ve en la entrada (&quot;Cierra el …&quot;) y arriba del panel.</span>
+      </div>
+      <div className="campo">
+        <label htmlFor="txt-ceremonia">Ceremonia</label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input id="txt-ceremonia" className="input" value={e} onChange={(ev) => setE(ev.target.value)} placeholder="Domingo 27/12 · 19 h" style={{ background: "var(--surface-raised)", flex: 1, minWidth: 0 }} />
+          <button type="button" className="btn btn--ghost" disabled={ocupado || e.trim() === ceremonia} onClick={() => guardar("ceremonia", e)}>
+            Guardar
+          </button>
+        </div>
+        <span className="cap muted">Se ve en &quot;¡Votaste!&quot;, al terminar.</span>
+      </div>
+      {msj && (
+        <p className={msj.ok ? "ok" : "aviso"} role="status">
+          {msj.texto}
+        </p>
+      )}
+    </div>
+  );
+}
 
 const ESTADO_VINCULO: Record<Vinculo["estado"], { texto: string; pendiente: boolean }> = {
   auto: { texto: "Por nombre", pendiente: false },

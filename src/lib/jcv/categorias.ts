@@ -34,7 +34,10 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const fotoDe = (nombre: string) => `/jcv-awards/nominados/${slug(nombre)}.jpg`;
+import { fotoGrande } from "./fotos";
+
+/** Foto del nominado si existe (ver fotos.ts); si no, undefined y se ven las iniciales. */
+export const fotoDe = (nombre: string) => fotoGrande(slug(nombre));
 
 function categoria(id: string, nombre: string, nominados: string[], seVota = true): Categoria {
   return { id, nombre, seVota, nominados: nominados.map((n) => ({ id: `${id}-${slug(n)}`, nombre: n, foto: fotoDe(n) })) };

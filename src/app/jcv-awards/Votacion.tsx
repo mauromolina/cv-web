@@ -6,6 +6,7 @@ import Image from "next/image";
 import type { Categoria } from "@/lib/jcv/categorias";
 import { linkWhatsApp } from "@/lib/jcv/config";
 import { Foto } from "@/components/jcv/Foto";
+import { fotoChica } from "@/lib/jcv/fotos";
 import { Check, Flecha, Info, Volver, WhatsApp } from "@/components/jcv/Iconos";
 import { entrar, enviarVotos, salir } from "./acciones";
 
@@ -151,7 +152,7 @@ export function Votacion(props: Props) {
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onEntrar: (id: string, digitos: string) => void; error: string | null; enviando: boolean }) {
+function Entrar({ nombres, contactos, cierre, onEntrar, error, enviando }: Props & { onEntrar: (id: string, digitos: string) => void; error: string | null; enviando: boolean }) {
   const [texto, setTexto] = useState("");
   const [elegido, setElegido] = useState<{ id: string; nombre: string } | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -201,6 +202,7 @@ function Entrar({ nombres, contactos, onEntrar, error, enviando }: Props & { onE
           <span className="dot dot--vivo" />
           Votación abierta
         </span>
+        {cierre && <span className="cap muted">Cierra el {cierre}</span>}
       </div>
 
       <form
@@ -403,7 +405,7 @@ function VotarCategoria({ categoria, numero, total, elegido, votanteId, onElegir
               // cada nominado entra un poco después que el anterior (cascada); en listas largas, solo los primeros 10
               style={{ ...(muchos ? { padding: 10 } : {}), "--i": Math.min(i, 10) } as React.CSSProperties}
             >
-              <Foto src={n.foto} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
+              <Foto src={fotoChica(n.foto)} nombre={n.nombre} size={muchos ? 56 : 72} fontSize={muchos ? 18 : 22} />
               <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                 <span className="t-3">{n.nombre}</span>
                 {propia && <span className="sos-vos">Sos vos · no te podés votar</span>}
@@ -541,7 +543,7 @@ function YaVoto({ nombre, cuando, whatsapp, onOtroNombre }: { nombre: string; cu
       <div className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span className="t-3">¿No fuiste vos?</span>
-          <p className="small muted">Avisale a un organizador. Anulamos ese voto y podés votar de nuevo.</p>
+          <p className="small muted">Avisale a Fede o Cami. Anulamos ese voto y podés votar de nuevo.</p>
         </div>
         {whatsapp && (
           <a

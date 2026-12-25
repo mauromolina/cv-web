@@ -34,6 +34,9 @@ export type Estado = {
   /** Vínculos puestos a mano en el panel: nombre del nominado (slug) → id del integrante, o NINGUNO.
    *  Los que no están acá se vinculan solos por nombre (ver src/lib/jcv/vinculos.ts). */
   vinculos: Record<string, string>;
+  /** Textos que se cambian desde el panel sin publicar de nuevo. Vacío = el de config.ts. */
+  cierre?: string;
+  ceremonia?: string;
 };
 
 /** Valor de vínculo para "este nominado no está en la lista" (no vota, nada que bloquear). */

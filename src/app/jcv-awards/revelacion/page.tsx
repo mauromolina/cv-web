@@ -21,7 +21,7 @@ export default async function RevelacionPage() {
   const [r, estado, integrantes] = await Promise.all([d.resultados(), d.estado(), d.integrantes()]);
   await d.registrarEvento("revelacion-abierta");
 
-  const categorias: CategoriaRevelada[] = categoriasDeVotacion(integrantes).map((t) => {
+  const categorias: CategoriaRevelada[] = categoriasDeVotacion(integrantes, estado.vinculos).map((t) => {
     const votos = t.nominados.map((n) => r[t.id]?.[n.id] ?? 0);
     const total = votos.reduce((a, b) => a + b, 0);
     const max = Math.max(0, ...votos);

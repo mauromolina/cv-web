@@ -23,7 +23,44 @@ type Paso = { tipo: "inicio" } | { tipo: "categoria"; i: number } | { tipo: "gan
 const LOGO = "/landing/jcv-logo.png";
 const px = (n: number) => `${n / 16}cqw`; // medida del diseño (px a 1600 de ancho) → cqw
 
+/**
+ * Baja todas las fotos apenas se abre la revelación y las guarda en memoria (como "blob").
+ * Después ya no se pide nada a internet: si se corta el Wi-Fi del salón, las fotos se ven igual.
+ * Si alguna falla, la reintenta cada 5 segundos. Devuelve con qué dirección mostrar cada foto.
+ */
+function useFotosPrecargadas(urls: string[]) {
+  const [listas, setListas] = useState<Record<string, string>>({});
+  const clave = urls.join("|");
+  useEffect(() => {
+    let vivo = true;
+    const creadas: string[] = [];
+    const bajar = async (u: string): Promise<void> => {
+      try {
+        const r = await fetch(u, { cache: "force-cache" });
+        if (!r.ok) throw new Error(String(r.status));
+        const url = URL.createObjectURL(await r.blob());
+        creadas.push(url);
+        // Decodificarla antes evita el parpadeo la primera vez que aparece.
+        const img = new window.Image();
+        img.src = url;
+        await img.decode().catch(() => {});
+        if (vivo) setListas((l) => ({ ...l, [u]: url }));
+      } catch {
+        if (vivo) setTimeout(() => vivo && void bajar(u), 5000);
+      }
+    };
+    clave.split("|").filter(Boolean).forEach((u) => void bajar(u));
+    return () => {
+      vivo = false;
+      creadas.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [clave]);
+  return { ver: (u?: string) => (u ? (listas[u] ?? u) : undefined), listas: Object.keys(listas).length };
+}
+
 export function Revelacion({ categorias, mostrarPorcentaje }: { categorias: CategoriaRevelada[]; mostrarPorcentaje: boolean }) {
+  const urls = [...new Set(categorias.flatMap((c) => [...c.nominados, ...c.ganadores].map((x) => x.foto)).filter((u): u is string => !!u))].sort();
+  const fotos = useFotosPrecargadas(urls);
   const pasos: Paso[] = [{ tipo: "inicio" }, ...categorias.flatMap((_, i): Paso[] => [{ tipo: "categoria", i }, { tipo: "ganador", i }]), { tipo: "fin" }];
   const [n, setN] = useState(0);
   const total = pasos.length;
@@ -59,10 +96,10 @@ export function Revelacion({ categorias, mostrarPorcentaje }: { categorias: Cate
         {/* El fondo queda fuera del paso: los halos y las partículas siguen su movimiento al avanzar */}
         <FondoVivo fijo={false} />
         <div key={n} className="stage-capa" style={{ position: "absolute", inset: 0 }}>
-        {paso.tipo === "inicio" && <Inicio total={categorias.length} />}
-        {paso.tipo === "categoria" && <PresentarCategoria categoria={categorias[paso.i]} numero={paso.i + 1} total={categorias.length} />}
+        {paso.tipo === "inicio" && <Inicio total={categorias.length} fotosListas={fotos.listas} fotosTotal={urls.length} />}
+        {paso.tipo === "categoria" && <PresentarCategoria categoria={categorias[paso.i]} numero={paso.i + 1} total={categorias.length} ver={fotos.ver} />}
         {paso.tipo === "ganador" && (
-          <Ganador categoria={categorias[paso.i]} numero={paso.i + 1} ultima={paso.i === categorias.length - 1} mostrarPorcentaje={mostrarPorcentaje} />
+          <Ganador categoria={categorias[paso.i]} numero={paso.i + 1} ultima={paso.i === categorias.length - 1} mostrarPorcentaje={mostrarPorcentaje} ver={fotos.ver} />
         )}
         {paso.tipo === "fin" && <Fin />}
         </div>
@@ -82,7 +119,7 @@ function Tecla({ texto }: { texto: string }) {
 
 const marco: React.CSSProperties = { position: "absolute", inset: 0, padding: `${px(56)} ${px(64)}`, display: "flex", flexDirection: "column", gap: px(40) };
 
-function Inicio({ total }: { total: number }) {
+function Inicio({ total, fotosListas, fotosTotal }: { total: number; fotosListas: number; fotosTotal: number }) {
   return (
     <div style={{ ...marco, justifyContent: "center", alignItems: "flex-start" }}>
       <Image className="rv-entra medalla" src="/jcv-awards/medalla.jpg" alt="" width={380} height={380} style={{ width: px(220), height: px(220), mixBlendMode: "screen" }} priority />
@@ -95,11 +132,19 @@ function Inicio({ total }: { total: number }) {
       <div style={{ position: "absolute", left: px(64), bottom: px(56) }}>
         <Tecla texto="empieza con la categoría 1" />
       </div>
+      {/* Para quien maneja la compu: hasta que diga "listas", no conviene cortar internet. */}
+      {fotosTotal > 0 && (
+        <div style={{ position: "absolute", right: px(64), bottom: px(56), fontSize: px(15), color: "var(--on-band-muted)" }}>
+          {fotosListas < fotosTotal ? `Cargando fotos ${fotosListas}/${fotosTotal}…` : `Fotos listas (${fotosTotal})`}
+        </div>
+      )}
     </div>
   );
 }
 
-function PresentarCategoria({ categoria, numero, total }: { categoria: CategoriaRevelada; numero: number; total: number }) {
+type Ver = (u?: string) => string | undefined;
+
+function PresentarCategoria({ categoria, numero, total, ver }: { categoria: CategoriaRevelada; numero: number; total: number; ver: Ver }) {
   const cant = categoria.nominados.length;
   return (
     <div style={marco}>
@@ -124,7 +169,7 @@ function PresentarCategoria({ categoria, numero, total }: { categoria: Categoria
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${Math.max(1, cant)}, minmax(0, 1fr))`, gap: px(cant > 5 ? 20 : 32), alignItems: "start", alignContent: "end" }}>
         {categoria.nominados.map((nom, k) => (
           <div key={nom.id} className="rv-entra" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: px(14), animationDelay: `${300 + k * (cant > 5 ? 160 : 220)}ms` }}>
-            <Foto src={nom.foto} nombre={nom.nombre} radio={px(cant > 5 ? 18 : 24)} fontSize={px(cant > 5 ? 56 : 88)} className="rv-foto" style={{ height: "auto", aspectRatio: "1 / 1" }} />
+            <Foto src={ver(nom.foto)} nombre={nom.nombre} radio={px(cant > 5 ? 18 : 24)} fontSize={px(cant > 5 ? 56 : 88)} className="rv-foto" style={{ height: "auto", aspectRatio: "1 / 1" }} />
             <span className="t-2" style={{ fontSize: px(cant > 6 ? 24 : cant > 5 ? 27 : 32), overflowWrap: "anywhere" }}>
               {nom.nombre}
             </span>
@@ -138,7 +183,7 @@ function PresentarCategoria({ categoria, numero, total }: { categoria: Categoria
   );
 }
 
-function Ganador({ categoria, numero, ultima, mostrarPorcentaje }: { categoria: CategoriaRevelada; numero: number; ultima: boolean; mostrarPorcentaje: boolean }) {
+function Ganador({ categoria, numero, ultima, mostrarPorcentaje, ver }: { categoria: CategoriaRevelada; numero: number; ultima: boolean; mostrarPorcentaje: boolean; ver: Ver }) {
   const g = categoria.ganadores;
   const empate = g.length > 1;
   const titulo = g.length === 0 ? "Sin votos" : g.map((x) => x.nombre).join(" y ");
@@ -148,7 +193,7 @@ function Ganador({ categoria, numero, ultima, mostrarPorcentaje }: { categoria: 
       <div style={{ width: px(620), flex: "none", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: px(16) }}>
         {(g.length ? g : [{ id: "-", nombre: "?" } as Nominado]).map((x, _, todos) => {
           const lado = Math.min(620, (780 - 16 * (todos.length - 1)) / todos.length);
-          return <Foto key={x.id} src={x.foto} nombre={x.nombre} radio={px(lado * 0.08)} fontSize={px(lado * 0.3)} className="rv-foto-ganador" style={{ width: px(lado), height: px(lado), flex: "none" }} />;
+          return <Foto key={x.id} src={ver(x.foto)} nombre={x.nombre} radio={px(lado * 0.08)} fontSize={px(lado * 0.3)} className="rv-foto-ganador" style={{ width: px(lado), height: px(lado), flex: "none" }} />;
         })}
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: px(32) }}>

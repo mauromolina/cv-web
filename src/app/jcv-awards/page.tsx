@@ -43,8 +43,8 @@ export default async function JcvAwardsPage() {
         nombres={integrantes.filter(habilitado).map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
         categorias={categoriasDeVotacion(integrantes, estado.vinculos)}
         sigueComo={sigue ? { id: actual!.id, nombre: sigue } : null}
-        cierre={CIERRE_TEXTO}
-        ceremonia={CEREMONIA_TEXTO}
+        cierre={estado.cierre || CIERRE_TEXTO}
+        ceremonia={estado.ceremonia || CEREMONIA_TEXTO}
         lugar={CEREMONIA_LUGAR}
         contactos={[
           { nombre: "Fede", numero: WHATSAPP_FEDE },

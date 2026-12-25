@@ -1,19 +1,16 @@
 // JCV Awards · datos del evento que se cambian a mano.
 // Todo lo que está entre [corchetes] falta definir: cambialo acá y listo.
 
-/** A quién le escribe quien no está en el grupo para que lo sumen.
- *  Número de WhatsApp con código de país y sin espacios ni signos (ej. "5491112345678").
- *  PENDIENTE: los números entre [corchetes] son de mentira; cambiarlos antes de publicar. */
-export const WHATSAPP_FEDE = "[NUMERO_FEDE]";
-export const WHATSAPP_CAMI = "[NUMERO_CAMI]";
-
-/** A quién le avisa alguien si "Este nombre ya votó" y no fue él. Si queda vacío usa el de Fede. */
+/** Opcional: WhatsApp (código de país, sin espacios ni signos, ej. "5491112345678") para el botón
+ *  "Avisar por WhatsApp" de la pantalla "Este nombre ya votó". Vacío = no hay botón y dice
+ *  "Avisale a Fede o Cami" en texto (los nombres de Fede y Cami en la entrada son solo texto). */
+export const WHATSAPP_FEDE = "";
+export const WHATSAPP_CAMI = "";
 export const WHATSAPP_ORGANIZADOR = "";
 
-/** Texto del cierre de la votación, tal como se lee en las pantallas. */
-export const CIERRE_TEXTO = "[día y hora de cierre]";
-
-/** Día y hora de la ceremonia, como se muestra en "Votaste". */
+/** Textos por defecto del cierre y de la ceremonia. Se cambian desde el panel (Integrantes →
+ *  "Fechas que ven todos") sin volver a publicar; esto es solo lo que se ve si nunca se tocaron. */
+export const CIERRE_TEXTO = "sábado 26/12 a las 22 h";
 export const CEREMONIA_TEXTO = "[Día de la ceremonia] · [hora]";
 export const CEREMONIA_LUGAR = "Triunvirato 2765, Quilmes Oeste";
 

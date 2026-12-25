@@ -87,6 +87,18 @@ Para eso cada nominado de las categorías fijas tiene que estar **vinculado** co
 - "Moira y Demián" no se vincula aparte: usa lo que elijas para "Moira" y para "Demián", y ninguno de los dos puede votar esa opción.
 - Los vínculos a mano se guardan en la base (estado). Arriba del panel hay un aviso mientras falte alguno.
 
+## Fotos de los nominados
+
+- `public/jcv-awards/nominados/<slug>.jpg` (800×800, para la revelación) y `chico/<slug>.jpg` (240×240, para la lista del celular). Se arman con `python3 scripts/jcv-recortar-fotos.py <originales> public/jcv-awards/nominados`: recorte cuadrado con la cara centrada y sin datos EXIF (ubicación, etc.).
+- La lista de las que existen está en `src/lib/jcv/fotos.ts`: si agregás una, sumala ahí. Las que faltan se ven con las iniciales, sin pedir nada.
+- Una persona sin foto propia usa la de su otra nominación si es la misma persona (ej. "Matías" vinculado a Matías Segovia). En Joven del Año, cada uno usa la foto de su nominación.
+- **Revelación sin Wi-Fi**: al abrirla baja todas las fotos y las guarda en memoria; abajo a la derecha dice "Cargando fotos N/M…" y después "Fotos listas". Desde ahí, aunque se corte internet, se ven igual. Abrila con internet un rato antes y no recargues la página.
+- Originales y recortes también en el vault: `JCV Awards/Fotos nominados`.
+
+## Cierre y ceremonia
+
+Los textos "Cierra el …" (entrada y panel) y el día y hora de la ceremonia (pantalla "¡Votaste!") se cambian en Panel → Integrantes → "Fechas que ven todos", sin publicar de nuevo. La votación **no** se cierra sola: alguien toca "Cerrar votación" en el panel.
+
 ## Cargar la lista del grupo
 
 Panel → Integrantes → "Pegar lista del grupo": una persona por renglón, nombre y celular en cualquier orden. Si un celular ya está, no se repite. Los números quedan solo en la base, nunca en archivos.

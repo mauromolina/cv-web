@@ -190,6 +190,19 @@ export async function cambiarVotacion(abierta: boolean) {
   refresh();
 }
 
+/** Cambia el texto del cierre o de la ceremonia que ven todos. Vacío = vuelve al de config.ts. */
+export async function cambiarTexto(cual: "cierre" | "ceremonia", texto: string): Promise<{ ok: boolean; mensaje: string }> {
+  await exigirPanel();
+  if (cual !== "cierre" && cual !== "ceremonia") return { ok: false, mensaje: "Texto desconocido." };
+  const t = limpiarNombre(typeof texto === "string" ? texto : "");
+  if (t.length > 80) return { ok: false, mensaje: "Es muy largo (máximo 80 letras)." };
+  const d = datos();
+  await d.cambiarEstado({ [cual]: t });
+  await d.registrarEvento(cual === "cierre" ? "cierre-cambiado" : "ceremonia-cambiada", t || "(por defecto)");
+  refresh();
+  return { ok: true, mensaje: "Guardado. Ya se ve en la votación." };
+}
+
 export async function cambiarPorcentaje(mostrar: boolean) {
   await exigirPanel();
   await datos().cambiarEstado({ mostrarPorcentaje: mostrar });

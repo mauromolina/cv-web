@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { datos, datosListos, usaDatosDePrueba } from "@/lib/jcv/datos";
 import { claveDelPanelConfigurada, enPanel } from "@/lib/jcv/sesion";
 import { cuando } from "@/lib/jcv/fechas";
-import { CIERRE_TEXTO, FECHA_BORRADO, LINK_VOTACION } from "@/lib/jcv/config";
+import { CEREMONIA_TEXTO, CIERRE_TEXTO, FECHA_BORRADO, LINK_VOTACION } from "@/lib/jcv/config";
 import { Ingresar } from "./Ingresar";
 import { Panel } from "./Panel";
 import { armarFilas, pasoLaFecha } from "./filas";
@@ -64,7 +64,8 @@ export default async function PanelPage() {
         abierta={estado.votacionAbierta}
         mostrarPorcentaje={estado.mostrarPorcentaje}
         resultadosVistos={vistos.length ? { veces: vistos.length, ultima: cuando(vistos[vistos.length - 1].hora) } : null}
-        cierre={CIERRE_TEXTO}
+        cierre={estado.cierre || CIERRE_TEXTO}
+        ceremonia={estado.ceremonia || CEREMONIA_TEXTO}
         link={LINK_VOTACION}
         datosDePrueba={usaDatosDePrueba}
         hayQueBorrar={pasoLaFecha(FECHA_BORRADO) && integrantes.length > 0}

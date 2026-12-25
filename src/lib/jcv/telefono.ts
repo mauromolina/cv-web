@@ -52,8 +52,23 @@ export function leerLista(texto: string) {
   };
   for (const renglon of texto.split(/\r?\n/)) {
     // Las listas copiadas de WhatsApp traen caracteres invisibles de dirección del texto: afuera.
-    const r = renglon.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").trim();
+    let r = renglon.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").trim();
     if (!r) continue;
+    // Excel a veces pega el teléfono en notación científica ("5,49111234567E+12"): lo pasamos a dígitos.
+    // Si le faltan cifras (Excel lo cortó, ej. "5,49E+12"), no se puede saber el número: queda como raro.
+    let cortado = false;
+    r = r.replace(/\b(\d)[.,](\d+)[eE]\+?(\d{1,2})\b/g, (_, ent: string, dec: string, exp: string) => {
+      const e = Number(exp);
+      if (dec.length + 1 < 10 || dec.length > e) {
+        cortado = true;
+        return _;
+      }
+      return ent + dec + "0".repeat(e - dec.length);
+    });
+    if (cortado) {
+      raros.push(r);
+      continue;
+    }
     // El encabezado de la planilla (name / phone / formatted_number) no es una persona.
     if (/^(name|nombre)\b/i.test(r) && /(phone|tel[eé]fono|celular|number)/i.test(r) && !/\d/.test(r)) continue;
     // Columnas pegadas de una planilla (nombre ⇥ teléfono): el celular es la última columna que es solo número.
@@ -61,7 +76,8 @@ export function leerLista(texto: string) {
     if (celdas.length > 1) {
       const k = celdas.findLastIndex(pareceTelefono);
       if (k >= 0) {
-        guardar(celdas.filter((_, j) => j !== k).join(" "), celdas[k], r);
+        // Si vienen dos columnas de teléfono (phone y formatted_number), ninguna va al nombre.
+        guardar(celdas.filter((c) => !pareceTelefono(c)).join(" "), celdas[k], r);
         continue;
       }
     }
