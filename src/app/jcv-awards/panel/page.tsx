@@ -39,7 +39,15 @@ export default async function PanelPage() {
   }
 
   const d = datos();
-  const [estado, integrantes, votos, eventos, celularesBloqueados] = await Promise.all([d.estado(), d.integrantes(), d.votos(), d.eventos(), d.bloqueosActivos()]);
+  const [estado, integrantes, votos, eventos, celularesBloqueados, seguridad] = await Promise.all([
+    d.estado(),
+    d.integrantes(),
+    d.votos(),
+    d.eventos(),
+    d.bloqueosActivos(),
+    // Si el chequeo falla (por ejemplo, permisos para leer el catálogo), no tira abajo el panel: avisa.
+    d.seguridad().catch(() => ({ revisado: false, problemas: ["No se pudo revisar la seguridad de las tablas (RLS)."] })),
+  ]);
   const filas = armarFilas(integrantes, votos);
 
   const vistos = eventos.filter((e) => e.tipo === "resultados-vistos");
@@ -49,6 +57,7 @@ export default async function PanelPage() {
         <FondoVivo />
       <Panel
         filas={filas}
+        problemasSeguridad={seguridad.problemas}
         vinculos={vinculos(integrantes, estado.vinculos)}
         personas={integrantes.filter(habilitado).map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
         celularesBloqueados={celularesBloqueados}

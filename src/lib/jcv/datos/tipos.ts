@@ -53,6 +53,10 @@ export interface Datos {
   estado(): Promise<Estado>;
   cambiarEstado(cambios: Partial<Estado>): Promise<void>;
 
+  /** Revisa que la API pública de Supabase no pueda leer las tablas (RLS prendido y sin políticas).
+   *  revisado: false con el archivo de prueba (no hay base). */
+  seguridad(): Promise<{ revisado: boolean; problemas: string[] }>;
+
   integrantes(): Promise<Integrante[]>;
   integrante(id: string): Promise<Integrante | null>;
   /** Agrega los que no estén (compara por número). Devuelve cuántos agregó. */

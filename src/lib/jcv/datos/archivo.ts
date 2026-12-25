@@ -68,6 +68,8 @@ export const datosArchivo: Datos = {
     }),
   cambiarEstado: (c) => cambiar((a) => void (a.estado = { ...a.estado, ...c })),
 
+  seguridad: async () => ({ revisado: false, problemas: [] }),
+
   integrantes: () => enCola(async () => (await leer()).integrantes),
   integrante: (id) => enCola(async () => (await leer()).integrantes.find((i) => i.id === id) ?? null),
   agregar: (lista) =>

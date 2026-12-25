@@ -46,7 +46,34 @@ create table if not exists jcv_eventos (
   detalle text not null default '',
   hora timestamptz not null default now()
 );
+alter table jcv_config enable row level security;
+alter table jcv_integrantes enable row level security;
+alter table jcv_votos enable row level security;
+alter table jcv_elecciones enable row level security;
+alter table jcv_intentos enable row level security;
+alter table jcv_eventos enable row level security;
 `;
+
+/** Las tablas de la votación. Con RLS prendido y SIN políticas, la API pública de Supabase
+ *  (clave anon / authenticated) no puede leer ni escribir nada. La web entra con JCV_DATABASE_URL,
+ *  que es el usuario dueño de las tablas: ese usuario se saltea RLS (no usamos "force"). */
+export const TABLAS = ["jcv_config", "jcv_integrantes", "jcv_votos", "jcv_elecciones", "jcv_intentos", "jcv_eventos"];
+
+/** En Supabase, además, les sacamos todos los permisos a los roles de la API pública.
+ *  Va aparte porque tiene ";" adentro, y solo corre si esos roles existen (en Neon o local no). */
+const SIN_ACCESO_PUBLICO = `
+do $$
+declare r text; t text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      foreach t in array array[${TABLAS.map((t) => `'${t}'`).join(", ")}] loop
+        execute format('revoke all on table %I from %I', t, r);
+      end loop;
+      execute format('revoke all on sequence jcv_eventos_id_seq from %I', r);
+    end if;
+  end loop;
+end $$`;
 
 const iso = (v: unknown) => (v == null ? null : v instanceof Date ? v.toISOString() : new Date(String(v)).toISOString());
 
@@ -70,6 +97,7 @@ export function crearDatosSql(ej: Ejecutor): Datos {
     // Si falla (ej. la base no responde), se vuelve a intentar en el próximo pedido.
     listo ??= (async () => {
       for (const s of ESQUEMA.split(";").map((x) => x.trim()).filter(Boolean)) await ej.q(s);
+      await ej.q(SIN_ACCESO_PUBLICO);
     })().catch((e) => {
       listo = null;
       throw e;
@@ -93,6 +121,22 @@ export function crearDatosSql(ej: Ejecutor): Datos {
          on conflict (clave) do update set valor = excluded.valor`,
         [JSON.stringify(nuevo)],
       );
+    },
+
+    async seguridad() {
+      // Tablas de la votación con RLS apagado, o con alguna política (que abriría el acceso por la API pública).
+      const filas = await q(
+        `select c.relname as tabla, c.relrowsecurity as rls,
+                (select count(*) from pg_policies p where p.schemaname = n.nspname and p.tablename = c.relname)::int as politicas
+         from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         where c.relkind = 'r' and n.nspname = current_schema() and c.relname = any($1)`,
+        [TABLAS],
+      );
+      const problemas = filas.flatMap((f) => [
+        ...(f.rls ? [] : [`${f.tabla}: seguridad por filas (RLS) apagada`]),
+        ...(Number(f.politicas) > 0 ? [`${f.tabla}: tiene ${f.politicas} ${Number(f.politicas) === 1 ? "política" : "políticas"} (debería no tener ninguna)`] : []),
+      ]);
+      return { revisado: true, problemas };
     },
 
     async integrantes() {

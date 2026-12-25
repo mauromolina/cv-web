@@ -26,6 +26,38 @@ Tres páginas, ninguna aparece en Google (`noindex`):
 
 Nunca subas estos valores al repo (los `.env*` ya están ignorados).
 
+## Seguridad de la base (Supabase)
+
+El mismo proyecto de Supabase lo usa el rosco, que publica `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (esa clave se ve en la página). Para que con esa clave **no** se pueda leer nada de la votación (nombres, celulares, votos):
+
+- Todas las tablas `jcv_…` de la votación tienen la **seguridad por filas (RLS) prendida y ninguna política**, y a los roles públicos (`anon`, `authenticated`) se les sacan los permisos. Así la API pública no lee ni escribe nada.
+- **Lo hace la web sola**: cada vez que arranca crea las tablas que falten y vuelve a aplicar esto (`ESQUEMA` y `SIN_ACCESO_PUBLICO` en `src/lib/jcv/datos/sql.ts`).
+- La web entra con `JCV_DATABASE_URL`, el usuario `postgres` (dueño de las tablas): el dueño se saltea RLS, así que la votación anda igual. Si algún día se usara otro usuario, habría que darle permisos y una política, o hacerlo dueño de las tablas.
+- **No** agregues políticas a estas tablas desde el panel de Supabase: abrirían el acceso.
+- El panel revisa esto y muestra un aviso rojo si alguna tabla tiene RLS apagado o alguna política.
+
+Si las tablas ya existían, o preferís hacerlo a mano, corré esto en Supabase → SQL Editor (no borra nada):
+
+```sql
+alter table jcv_config enable row level security;
+alter table jcv_integrantes enable row level security;
+alter table jcv_votos enable row level security;
+alter table jcv_elecciones enable row level security;
+alter table jcv_intentos enable row level security;
+alter table jcv_eventos enable row level security;
+revoke all on table jcv_config, jcv_integrantes, jcv_votos, jcv_elecciones, jcv_intentos, jcv_eventos from anon, authenticated;
+revoke all on sequence jcv_eventos_id_seq from anon, authenticated;
+```
+
+Para comprobar (tiene que dar `true` en todas y 0 políticas):
+
+```sql
+select c.relname, c.relrowsecurity,
+       (select count(*) from pg_policies p where p.tablename = c.relname) as politicas
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relname like 'jcv\_%' and c.relkind = 'r';
+```
+
 ## Probar en la compu
 
 ```bash

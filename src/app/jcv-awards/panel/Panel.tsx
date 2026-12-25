@@ -52,6 +52,8 @@ type Props = {
   cierre: string;
   link: string;
   datosDePrueba: boolean;
+  /** Tablas que la API pública de Supabase podría leer (RLS apagado o con políticas). Vacío = todo bien. */
+  problemasSeguridad: string[];
   /** Qué integrante es cada nominado de las categorías fijas (para que nadie se vote a sí mismo). */
   vinculos: Vinculo[];
   /** Personas habilitadas, para elegir el vínculo a mano. */
@@ -202,6 +204,20 @@ export function Panel(props: Props) {
                 Ir a Integrantes
               </button>
             )}
+          </div>
+        )}
+        {props.problemasSeguridad.length > 0 && (
+          <div className="aviso" role="alert" style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+            <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <Alerta />
+              Ojo: los datos de la votación podrían quedar a la vista por la API pública de Supabase.
+            </span>
+            {props.problemasSeguridad.map((p) => (
+              <span key={p} style={{ fontWeight: 400 }}>
+                {p}
+              </span>
+            ))}
+            <span style={{ fontWeight: 400 }}>Corré el SQL de &quot;Seguridad de la base&quot; del LEEME en Supabase (SQL Editor) y recargá.</span>
           </div>
         )}
         {sinVincular.length > 0 && props.filas.length > 0 && (
