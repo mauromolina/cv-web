@@ -332,7 +332,7 @@ function Participacion({ filas, celularesBloqueados, votaron, total, link, ocupa
           <span className="num" style={{ fontSize: 56, color: revisar ? "var(--accent-ink)" : undefined }}>
             {revisar}
           </span>
-          <span className="small muted">Un celular votó por varios nombres</span>
+          <span className="small muted">Un mismo dispositivo votó por varios nombres</span>
         </Tarjeta>
         <Tarjeta titulo="Nombres bloqueados">
           <span className="num" style={{ fontSize: 56 }}>

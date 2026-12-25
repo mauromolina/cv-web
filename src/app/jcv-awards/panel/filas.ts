@@ -35,7 +35,7 @@ export function armarFilas(integrantes: Integrante[], votos: Voto[]): Fila[] {
       repetido: !esSinNombre(i.nombre) && (cuantos.get(claveNombre(i.nombre)) ?? 0) > 1,
       juez: i.juez,
       enJovenDelAno: i.enJovenDelAno,
-      revisar: otros.length ? `Mismo celular que ${otros.join(", ")}` : null,
+      revisar: otros.length ? `Mismo dispositivo que ${otros.join(", ")}` : null,
       bloqueado: bloqueado ? Math.ceil((Date.parse(i.bloqueadoHasta!) - ahora) / 60_000) : null,
     };
   });
