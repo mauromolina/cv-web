@@ -29,7 +29,7 @@ export const MAX_INTENTOS_CELULAR = 8;
 export const BLOQUEO_CELULAR_MINUTOS = 60;
 /** Límite por red (Wi-Fi o datos): frena a quien cambia de navegador o usa incógnito para seguir probando.
  *  Más alto que el del celular porque varias personas pueden compartir la misma red. */
-export const MAX_INTENTOS_RED = 15;
+export const MAX_INTENTOS_RED = 40;
 export const BLOQUEO_RED_MINUTOS = 180;
 /** Ventana en la que se cuentan esos fallos. */
 export const VENTANA_INTENTOS_MINUTOS = 60;
