@@ -13,15 +13,45 @@ const URL_BASE = process.env.JCV_DATABASE_URL || process.env.POSTGRES_URL || pro
 
 const global = globalThis as unknown as { __jcvDatos?: Datos };
 
+/** Si la base no contesta en este tiempo, la consulta falla (y la persona ve un aviso) en vez de quedar colgada. */
+const ESPERA_MS = 8000;
+
+export class BaseSinRespuesta extends Error {
+  constructor() {
+    super("La base de datos no respondió a tiempo.");
+  }
+}
+
 function crear(): Datos {
   if (URL_BASE) {
-    const local = /localhost|127\.0\.0\.1/.test(URL_BASE);
+    const url = URL_BASE;
+    const local = /localhost|127\.0\.0\.1/.test(url);
+    // En Vercel la función se "duerme" entre visitas y una conexión abierta puede quedar muerta sin avisar:
+    // las consultas que caen ahí esperan para siempre. Por eso: pocas conexiones, que se renuevan seguido,
+    // y si una consulta tarda más de ESPERA_MS se tira la conexión entera y la próxima abre una nueva.
     // prepare: false para que funcione también con el "pooler" de Supabase.
-    // connect_timeout: si la base no contesta, falla a los 10 s en vez de dejar la página cargando.
-    const sql = postgres(URL_BASE, { ssl: local ? false : "require", max: 5, prepare: false, idle_timeout: 20, connect_timeout: 10 });
+    let sql: postgres.Sql | null = null;
+    const cliente = () =>
+      (sql ??= postgres(url, { ssl: local ? false : "require", max: 3, prepare: false, idle_timeout: 5, max_lifetime: 60, connect_timeout: 8 }));
+    const conLimite = async <T>(hacer: (c: postgres.Sql) => Promise<T>): Promise<T> => {
+      const c = cliente();
+      let reloj: ReturnType<typeof setTimeout> | undefined;
+      const limite = new Promise<never>((_, no) => {
+        reloj = setTimeout(() => {
+          if (sql === c) sql = null; // la próxima consulta arranca con conexiones nuevas
+          c.end({ timeout: 0 }).catch(() => {});
+          no(new BaseSinRespuesta());
+        }, ESPERA_MS);
+      });
+      try {
+        return await Promise.race([hacer(c), limite]);
+      } finally {
+        clearTimeout(reloj);
+      }
+    };
     return crearDatosSql({
-      q: (t, p) => sql.unsafe(t, (p ?? []) as never[]),
-      transaccion: (fn) => sql.begin((tx) => fn((t, p) => tx.unsafe(t, (p ?? []) as never[]))) as never,
+      q: (t, p) => conLimite((c) => c.unsafe(t, (p ?? []) as never[]) as Promise<never>),
+      transaccion: (fn) => conLimite((c) => c.begin((tx) => fn((t, p) => tx.unsafe(t, (p ?? []) as never[]))) as never),
     });
   }
   if (process.env.NODE_ENV !== "production" || process.env.JCV_DATOS_PRUEBA === "1") return datosArchivo;

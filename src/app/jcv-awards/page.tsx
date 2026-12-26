@@ -36,7 +36,11 @@ export default async function JcvAwardsPage() {
   let juez = false;
   if (id) {
     const d = datos();
-    const [actual, votos] = await Promise.all([d.integrante(id), d.votos()]);
+    // Si la base no contesta, arranca de cero (pantalla de entrar) en vez de quedar cargando.
+    const [actual, votos] = await Promise.all([d.integrante(id), d.votos()]).catch((e) => {
+      console.error("JCV página:", e);
+      return [null, []] as const;
+    });
     if (actual && habilitado(actual) && !votos.some((v) => v.integranteId === actual.id && !v.anulado)) {
       sigue = { id: actual.id, nombre: actual.nombre };
       juez = actual.juez;

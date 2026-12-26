@@ -33,7 +33,19 @@ const enMinutos = (m: number) => {
 const BLOQUEO_CELULAR = (iso: string) =>
   `Hubo demasiados intentos fallidos desde este celular. Probá de nuevo en ${enMinutos(minutosHasta(iso))} o escribile a Fede o Cami.`;
 
+const SIN_BASE = "No pudimos conectarnos. Esperá un minuto y probá de nuevo.";
+
+/** Si la base falla o no contesta, la persona ve un aviso en vez de quedar en "Entrando…" para siempre. */
 export async function entrar(integranteId: string, digitos: string): Promise<ResultadoEntrar> {
+  try {
+    return await entrarYa(integranteId, digitos);
+  } catch (e) {
+    console.error("JCV entrar:", e);
+    return { tipo: "error", mensaje: SIN_BASE };
+  }
+}
+
+async function entrarYa(integranteId: string, digitos: string): Promise<ResultadoEntrar> {
   const d = datos();
   if (!(await datosPublicos()).abierta) return { tipo: "error", mensaje: "La votación está cerrada." };
 
@@ -83,6 +95,15 @@ export type ResultadoEnviar =
   | { tipo: "error"; mensaje: string; volver?: boolean };
 
 export async function enviarVotos(elecciones: Record<string, string>): Promise<ResultadoEnviar> {
+  try {
+    return await enviarVotosYa(elecciones);
+  } catch (e) {
+    console.error("JCV enviar:", e);
+    return { tipo: "error", mensaje: `${SIN_BASE} Lo que elegiste no se pierde.` };
+  }
+}
+
+async function enviarVotosYa(elecciones: Record<string, string>): Promise<ResultadoEnviar> {
   const d = datos();
   const id = await votanteActual();
   if (!id) return { tipo: "error", mensaje: "Pasó mucho tiempo y se cerró tu sesión. Entrá de nuevo con tu nombre.", volver: true };
