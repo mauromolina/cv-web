@@ -129,3 +129,10 @@ Borrar la lista, los números y los votos: Panel → Integrantes → "Borrar la 
 ```bash
 JCV_DATABASE_URL="…" npm run jcv:borrar-lista
 ```
+
+## Mucha gente a la vez
+
+- Lo que ve todo el que abre `/jcv-awards` (nombres, categorías, fechas, si está abierta) sale de la caché de Vercel (`src/lib/jcv/publico.ts`): se renueva cada 30 s y al instante con cualquier cambio del panel. Ahí no hay números ni votos.
+- La base solo se consulta para entrar, votar y para quien vuelve a mitad del voto. Probado: 50 visitas a la vez, todas bien (~0,4 s).
+- **No publicar cambios durante la votación**: justo después de publicar la caché está vacía y una ola de visitas va toda a la base. Si hay que publicar, abrir `/jcv-awards` una vez apenas termina.
+- La variable de la base tiene que usar el *pooler* de Supabase (puerto 6543), que aguanta muchas conexiones.
