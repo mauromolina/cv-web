@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import Image from "next/image";
 import { datos, datosListos } from "@/lib/jcv/datos";
 import { votanteActual } from "@/lib/jcv/sesion";
-import { categoriasDeVotacion } from "@/lib/jcv/votacion";
+import { datosPublicos } from "@/lib/jcv/publico";
 import { habilitado } from "@/lib/jcv/nombres";
 import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_CAMI, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
 import { Votacion } from "./Votacion";
@@ -27,24 +27,28 @@ export default async function JcvAwardsPage() {
     );
   }
 
-  const d = datos();
-  const [estado, integrantes, votos, id] = await Promise.all([d.estado(), d.integrantes(), d.votos(), votanteActual()]);
+  // Lo que es igual para todos sale de la caché (ver lib/jcv/publico.ts): la base casi no se toca.
+  const [publico, id] = await Promise.all([datosPublicos(), votanteActual()]);
 
-  // Si ya había entrado (y todavía no votó), sigue donde estaba.
-  const actual = id ? integrantes.find((i) => i.id === id && habilitado(i)) : undefined;
-  const sigue = actual && !votos.some((v) => v.integranteId === actual.id && !v.anulado) ? actual.nombre : null;
+  // Si ya había entrado (y todavía no votó), sigue donde estaba. Solo en ese caso se consulta la base.
+  let sigue: { id: string; nombre: string } | null = null;
+  if (id) {
+    const d = datos();
+    const [actual, votos] = await Promise.all([d.integrante(id), d.votos()]);
+    if (actual && habilitado(actual) && !votos.some((v) => v.integranteId === actual.id && !v.anulado)) sigue = { id: actual.id, nombre: actual.nombre };
+  }
 
   return (
     <div className="jcv noche">
       <FondoVivo />
       <Votacion
-        abierta={estado.votacionAbierta}
+        abierta={publico.abierta}
         // Al celular solo le llegan los nombres, nunca los números. Los que no tienen nombre todavía no aparecen.
-        nombres={integrantes.filter(habilitado).map((i) => ({ id: i.id, nombre: i.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))}
-        categorias={categoriasDeVotacion(integrantes, estado.vinculos)}
-        sigueComo={sigue ? { id: actual!.id, nombre: sigue } : null}
-        cierre={estado.cierre || CIERRE_TEXTO}
-        ceremonia={estado.ceremonia || CEREMONIA_TEXTO}
+        nombres={publico.nombres}
+        categorias={publico.categorias}
+        sigueComo={sigue}
+        cierre={publico.cierre || CIERRE_TEXTO}
+        ceremonia={publico.ceremonia || CEREMONIA_TEXTO}
         lugar={CEREMONIA_LUGAR}
         contactos={[
           { nombre: "Fede", numero: WHATSAPP_FEDE },

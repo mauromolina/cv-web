@@ -1,6 +1,7 @@
 "use server";
 // JCV Awards · acciones del panel. Cada una revisa primero que tengas la sesión del panel.
 import { refresh } from "next/cache";
+import { renovarPublico } from "@/lib/jcv/publico";
 import { datos } from "@/lib/jcv/datos";
 import { claveCorrecta, enPanel, iniciarPanel, salirDelPanel } from "@/lib/jcv/sesion";
 import { formatear, leerLista, normalizar, paraWhatsApp, soloDigitos } from "@/lib/jcv/telefono";
@@ -21,6 +22,13 @@ async function exigirPanel() {
   if (!(await enPanel())) throw new Error("Tu sesión del panel se cerró. Recargá la página y volvé a poner la contraseña.");
 }
 
+
+// Cada cambio del panel: renueva lo que ven los que votan (caché) y la pantalla del panel.
+const cambio = () => {
+  renovarPublico();
+  refresh();
+};
+
 export async function ingresar(_: unknown, form: FormData): Promise<{ error: string } | null> {
   const clave = String(form.get("clave") ?? "");
   if (!claveCorrecta(clave)) {
@@ -28,13 +36,13 @@ export async function ingresar(_: unknown, form: FormData): Promise<{ error: str
     return { error: "Esa contraseña no es." };
   }
   await iniciarPanel();
-  refresh();
+  cambio();
   return null;
 }
 
 export async function salirPanel() {
   await salirDelPanel();
-  refresh();
+  cambio();
 }
 
 export async function anularVoto(integranteId: string) {
@@ -42,13 +50,13 @@ export async function anularVoto(integranteId: string) {
   const d = datos();
   const p = await d.integrante(integranteId);
   if (await d.anular(integranteId)) await d.registrarEvento("voto-anulado", p?.nombre ?? integranteId);
-  refresh();
+  cambio();
 }
 
 export async function desbloquear(integranteId: string) {
   await exigirPanel();
   await datos().limpiarFallos(integranteId);
-  refresh();
+  cambio();
 }
 
 export async function agregarPersona(nombre: string, celular: string): Promise<{ ok: boolean; mensaje: string }> {
@@ -62,7 +70,7 @@ export async function agregarPersona(nombre: string, celular: string): Promise<{
   if (!sinNombre && n.length < 2) return { ok: false, mensaje: "Poné el nombre y apellido." };
   const aviso = await avisoRepetido(n);
   const agregados = await datos().agregar([{ nombre: sinNombre ? "" : n, celular: c, origen: "agregado" }]);
-  refresh();
+  cambio();
   if (!agregados) return { ok: false, mensaje: "Ese celular ya está en la lista." };
   return sinNombre
     ? { ok: false, mensaje: `Se agregó, pero sin nombre: queda deshabilitada (no puede votar) hasta que le pongas un nombre con letras en la lista.` }
@@ -85,7 +93,7 @@ export async function marcarIntegrante(integranteId: string, marcas: { juez?: bo
     limpias.enJovenDelAno !== undefined ? (limpias.enJovenDelAno ? "aparece en Joven del Año" : "no aparece en Joven del Año") : "",
   ].filter(Boolean);
   await d.registrarEvento("marcas-cambiadas", `${p.nombre || "(sin nombre)"}: ${que.join(", ")}`);
-  refresh();
+  cambio();
 }
 
 /** Dice a mano quién de la lista es un nominado. valor: id del integrante, NINGUNO ("no está en la lista") o "" (volver a automático). */
@@ -105,7 +113,7 @@ export async function vincularNominado(clave: string, valor: string): Promise<vo
     "nominado-vinculado",
     `${v.nombre} → ${valor === NINGUNO ? "no está en la lista" : persona ? persona.nombre : "automático"}`,
   );
-  refresh();
+  cambio();
 }
 
 export async function cambiarNombre(integranteId: string, nombre: string): Promise<{ ok: boolean; mensaje: string }> {
@@ -126,7 +134,7 @@ export async function cambiarNombre(integranteId: string, nombre: string): Promi
     estabaSinNombre ? `${n} (ya puede votar)` : `${p.nombre} → ${n}`,
   );
   const aviso = await avisoRepetido(n, integranteId);
-  refresh();
+  cambio();
   const listo = estabaSinNombre ? `Listo, ${n} ya está habilitada y puede votar.` : `Listo, ahora figura como ${n}.`;
   return { ok: !aviso, mensaje: aviso ? aviso.trim() : listo };
 }
@@ -136,7 +144,7 @@ export async function liberarCelulares() {
   const d = datos();
   await d.liberarIntentos();
   await d.registrarEvento("celulares-liberados");
-  refresh();
+  cambio();
 }
 
 export async function quitarPersona(integranteId: string) {
@@ -145,7 +153,7 @@ export async function quitarPersona(integranteId: string) {
   const p = await d.integrante(integranteId);
   await d.quitar(integranteId);
   if (p) await d.registrarEvento("persona-quitada", p.nombre || "(sin nombre)");
-  refresh();
+  cambio();
 }
 
 export async function importarLista(
@@ -158,7 +166,7 @@ export async function importarLista(
   const agregados = await d.agregar(personas.map((p) => ({ nombre: p.nombre, celular: p.celular, origen: "grupo" as const })));
   // Cuántas de las que entraron recién quedaron sin nombre (los repetidos no cuentan).
   const sinNombre = new Set(personas.filter((p) => p.sinNombre && !antes.has(p.celular)).map((p) => p.celular)).size;
-  refresh();
+  cambio();
   return { agregados, repetidos: personas.length - agregados, raros, sinNombre };
 }
 
@@ -187,7 +195,7 @@ export async function cambiarVotacion(abierta: boolean) {
   const d = datos();
   await d.cambiarEstado({ votacionAbierta: abierta });
   await d.registrarEvento(abierta ? "votacion-abierta" : "votacion-cerrada");
-  refresh();
+  cambio();
 }
 
 /** Cambia el texto del cierre o de la ceremonia que ven todos. Vacío = vuelve al de config.ts. */
@@ -199,14 +207,14 @@ export async function cambiarTexto(cual: "cierre" | "ceremonia", texto: string):
   const d = datos();
   await d.cambiarEstado({ [cual]: t });
   await d.registrarEvento(cual === "cierre" ? "cierre-cambiado" : "ceremonia-cambiada", t || "(por defecto)");
-  refresh();
+  cambio();
   return { ok: true, mensaje: "Guardado. Ya se ve en la votación." };
 }
 
 export async function cambiarPorcentaje(mostrar: boolean) {
   await exigirPanel();
   await datos().cambiarEstado({ mostrarPorcentaje: mostrar });
-  refresh();
+  cambio();
 }
 
 export type ResultadoCategoria = { id: string; nombre: string; total: number; nominados: { id: string; nombre: string; votos: number }[] };
@@ -217,7 +225,7 @@ export async function verResultados(): Promise<ResultadoCategoria[]> {
   const d = datos();
   await d.registrarEvento("resultados-vistos");
   const [r, integrantes] = await Promise.all([d.resultados(), d.integrantes()]);
-  refresh();
+  cambio();
   return categoriasDeVotacion(integrantes).map((t) => {
     const nominados = t.nominados.map((n) => ({ id: n.id, nombre: n.nombre, votos: r[t.id]?.[n.id] ?? 0 })).sort((a, b) => b.votos - a.votos);
     return { id: t.id, nombre: t.nombre, total: nominados.reduce((s, n) => s + n.votos, 0), nominados };
@@ -230,6 +238,6 @@ export async function borrarLista(confirmacion: string): Promise<{ ok: boolean; 
   const d = datos();
   await d.borrarTodo();
   await d.registrarEvento("lista-borrada");
-  refresh();
+  cambio();
   return { ok: true, mensaje: "Se borraron la lista, los votos y los registros." };
 }

@@ -10,7 +10,8 @@ import {
   MAX_INTENTOS_RED,
   VENTANA_INTENTOS_MINUTOS,
 } from "@/lib/jcv/config";
-import { categoriasDeVotacion, esElMismo } from "@/lib/jcv/votacion";
+import { esElMismo } from "@/lib/jcv/votacion";
+import { datosPublicos } from "@/lib/jcv/publico";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { habilitado } from "@/lib/jcv/nombres";
 import { cuando } from "@/lib/jcv/fechas";
@@ -32,7 +33,7 @@ const BLOQUEO_CELULAR = (iso: string) =>
 
 export async function entrar(integranteId: string, digitos: string): Promise<ResultadoEntrar> {
   const d = datos();
-  if (!(await d.estado()).votacionAbierta) return { tipo: "error", mensaje: "La votación está cerrada." };
+  if (!(await datosPublicos()).abierta) return { tipo: "error", mensaje: "La votación está cerrada." };
 
   // Límite por celular y por red, sin importar el nombre: frena a quien prueba números con varios nombres.
   const celular = `cel:${await dispositivo()}`;
@@ -85,12 +86,13 @@ export async function enviarVotos(elecciones: Record<string, string>): Promise<R
   if (!id) return { tipo: "error", mensaje: "Pasó mucho tiempo y se cerró tu sesión. Entrá de nuevo con tu nombre.", volver: true };
   const persona = await d.integrante(id);
   if (!persona || !habilitado(persona)) return { tipo: "error", mensaje: "Tu nombre ya no está en la lista. Hablá con un organizador.", volver: true };
-  const estado = await d.estado();
-  if (!estado.votacionAbierta) return { tipo: "error", mensaje: "La votación está cerrada." };
+  // Estado y categorías salen de la caché: cada cambio del panel la renueva al instante.
+  const publico = await datosPublicos();
+  if (!publico.abierta) return { tipo: "error", mensaje: "La votación está cerrada." };
 
   // Una elección válida por cada categoría, y nada más.
   const limpias: Record<string, string> = {};
-  for (const t of categoriasDeVotacion(await d.integrantes(), estado.vinculos)) {
+  for (const t of publico.categorias) {
     const n = elecciones?.[t.id];
     const elegido = t.nominados.find((x) => x.id === n);
     if (!elegido) return { tipo: "error", mensaje: `Te falta elegir en ${t.nombre}.` };
