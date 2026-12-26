@@ -1,5 +1,6 @@
 // JCV Awards · categorías y nominados (fuente: nota "Ternas — JCV Awards" del vault, 2026-12-24).
-// - Son 6 categorías con entre 5 y 8 nominados. Se votan 4 (la 3 y la 5 no). Un nominado puede estar en varias categorías.
+// - Son 6 categorías con entre 5 y 8 nominados. Todos votan 4; la 3 y la 5 las votan solo los jueces (decidido 25/12).
+//   Un nominado puede estar en varias categorías.
 // - Al final se vota "Joven del Año" entre todos los integrantes marcados para eso (ver categoriaJovenDelAno).
 // - Los `id` se arman solos a partir del nombre. Una vez que empezó la votación NO cambies los nombres
 //   (ni el de la categoría ni el del nominado): los votos guardados apuntan a esos ids.
@@ -15,11 +16,12 @@ export type Nominado = {
   /** Ids de los integrantes que son este nominado ("Moira y Demián" → dos). No se pueden votar a sí mismos. */
   personas?: string[];
 };
-/** `seVota: false` → la categoría existe en la ceremonia pero no entra en la votación web. */
+/** `soloJueces` → la ven y la votan solo los marcados como Juez (al resto ni le llega). */
 export type Categoria = {
   id: string;
   nombre: string;
   seVota: boolean;
+  soloJueces?: boolean;
   nominados: Nominado[];
   /** "Joven del Año": los nominados son los integrantes (no una lista fija); hay buscador. */
   todos?: boolean;
@@ -39,14 +41,14 @@ import { fotoGrande } from "./fotos";
 /** Foto del nominado si existe (ver fotos.ts); si no, undefined y se ven las iniciales. */
 export const fotoDe = (nombre: string) => fotoGrande(slug(nombre));
 
-function categoria(id: string, nombre: string, nominados: string[], seVota = true): Categoria {
-  return { id, nombre, seVota, nominados: nominados.map((n) => ({ id: `${id}-${slug(n)}`, nombre: n, foto: fotoDe(n) })) };
+function categoria(id: string, nombre: string, nominados: string[], soloJueces = false): Categoria {
+  return { id, nombre, seVota: true, ...(soloJueces ? { soloJueces } : {}), nominados: nominados.map((n) => ({ id: `${id}-${slug(n)}`, nombre: n, foto: fotoDe(n) })) };
 }
 
 export const CATEGORIAS: Categoria[] = [
   categoria("mentor", "Mentor del Año", ["Demián", "Alicia", "Gabriela", "Moira", "Diego"]),
   categoria("colaborador", "Colaborador del Año", ["Ezequiel", "Moira", "Cecilia", "Ana", "Demián", "Alicia", "Diego", "Gabriela"]),
-  categoria("servicial", "Joven Servicial del Año", ["Alexis Villalva", "Morena López", "Matías Vilalta", "Paloma Fontanet", "Valentín Marrero"], false),
+  categoria("servicial", "Joven Servicial del Año", ["Alexis Villalva", "Morena López", "Matías Vilalta", "Paloma Fontanet", "Valentín Marrero"], true),
   categoria("nuevo-miembro", "Nuevo Miembro Joven del Año", [
     "Abril Fernández",
     "Ludmila Diakovsky",
@@ -57,13 +59,16 @@ export const CATEGORIAS: Categoria[] = [
     "Daniela Acosta",
     "Morena Sarmiento",
   ]),
-  categoria("adorador", "Joven Adorador del Año", ["Valentina Marrero", "Ludmila Diakovsky", "Mateo Marrero", "Sofía Almirón", "Valentín Marrero"], false),
+  categoria("adorador", "Joven Adorador del Año", ["Valentina Marrero", "Ludmila Diakovsky", "Mateo Marrero", "Sofía Almirón", "Valentín Marrero"], true),
   categoria("testimonio", "Testimonio del Año", ["Cecilia", "Ana", "Ezequiel", "Alicia", "Moira y Demián", "Fernando", "Matías Rodríguez", "Diego"]),
 ];
 
-/** Las que se votan en la web (decidido 2026-12-24: la 1, 2, 4 y 6; la 3 y la 5 no se votan).
- *  Votar, revisar, el servidor, los resultados del panel y la revelación usan solo estas. */
+/** Las que se votan en la web: todas. La 3 y la 5 solo los jueces (ver categoriasPara). */
 export const CATEGORIAS_VOTADAS = CATEGORIAS.filter((c) => c.seVota);
+
+/** Las categorías que le tocan a cada votante: los jueces, todas; el resto, sin las de solo jueces. */
+export const categoriasPara = <T extends { soloJueces?: boolean }>(categorias: T[], juez: boolean) =>
+  juez ? categorias : categorias.filter((c) => !c.soloJueces);
 
 /** La última categoría. Sus nominados salen de la lista de integrantes marcados "Aparece en Joven del Año"
  *  (en el panel → Integrantes). El id de cada nominado es el id del integrante. */

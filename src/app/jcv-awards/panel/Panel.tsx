@@ -643,7 +643,7 @@ function Integrantes({ filas, fechaBorrado, cierre, ceremonia }: Props) {
                 <th>Nombre</th>
                 <th>Celular</th>
                 <th>Origen</th>
-                <th title={`Su voto vale ${PUNTOS_JUEZ} puntos en cada categoría`}>Juez ({PUNTOS_JUEZ} pts)</th>
+                <th title={`Vota también Joven Servicial y Joven Adorador, y en Joven del Año su voto vale ${PUNTOS_JUEZ} puntos`}>Juez</th>
                 <th title="Si aparece como opción en Joven del Año. Sacá a adultos y mentores.">En Joven del Año</th>
                 <th>Estado</th>
                 <th>
@@ -973,7 +973,7 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
         </section>
       ) : (
         <>
-        <p className="small muted">Son puntos, no votos: el voto de un juez vale {PUNTOS_JUEZ} puntos y el de los demás, 1.</p>
+        <p className="small muted">En Joven del Año son puntos: el voto de un juez vale {PUNTOS_JUEZ} y el de los demás, 1. Joven Servicial y Joven Adorador las votan solo los jueces.</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
           {resultados.map((t, i) => (
             <section key={t.id} className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>

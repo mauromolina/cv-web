@@ -4,6 +4,7 @@ import Image from "next/image";
 import { datos, datosListos } from "@/lib/jcv/datos";
 import { votanteActual } from "@/lib/jcv/sesion";
 import { datosPublicos } from "@/lib/jcv/publico";
+import { categoriasPara } from "@/lib/jcv/categorias";
 import { habilitado } from "@/lib/jcv/nombres";
 import { CEREMONIA_LUGAR, CEREMONIA_TEXTO, CIERRE_TEXTO, WHATSAPP_CAMI, WHATSAPP_FEDE, WHATSAPP_ORGANIZADOR } from "@/lib/jcv/config";
 import { Votacion } from "./Votacion";
@@ -32,10 +33,14 @@ export default async function JcvAwardsPage() {
 
   // Si ya había entrado (y todavía no votó), sigue donde estaba. Solo en ese caso se consulta la base.
   let sigue: { id: string; nombre: string } | null = null;
+  let juez = false;
   if (id) {
     const d = datos();
     const [actual, votos] = await Promise.all([d.integrante(id), d.votos()]);
-    if (actual && habilitado(actual) && !votos.some((v) => v.integranteId === actual.id && !v.anulado)) sigue = { id: actual.id, nombre: actual.nombre };
+    if (actual && habilitado(actual) && !votos.some((v) => v.integranteId === actual.id && !v.anulado)) {
+      sigue = { id: actual.id, nombre: actual.nombre };
+      juez = actual.juez;
+    }
   }
 
   return (
@@ -45,7 +50,8 @@ export default async function JcvAwardsPage() {
         abierta={publico.abierta}
         // Al celular solo le llegan los nombres, nunca los números. Los que no tienen nombre todavía no aparecen.
         nombres={publico.nombres}
-        categorias={publico.categorias}
+        // Las categorías de solo jueces le llegan únicamente a un juez (al entrar, por la acción entrar).
+        categorias={categoriasPara(publico.categorias, juez)}
         sigueComo={sigue}
         cierre={publico.cierre || CIERRE_TEXTO}
         ceremonia={publico.ceremonia || CEREMONIA_TEXTO}

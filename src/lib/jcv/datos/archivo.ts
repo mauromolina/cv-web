@@ -1,6 +1,7 @@
 // JCV Awards · datos de PRUEBA guardados en un archivo de la compu (.jcv-datos/prueba.json, fuera de git).
 // Solo para `npm run dev`. En la web publicada se usa la base Postgres (postgres.ts).
 import { promises as fs } from "node:fs";
+import { JOVEN_DEL_ANO } from "../categorias";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { PUNTOS_JUEZ, type Datos, type Estado, type Evento, type Integrante, type Resultados, type Voto } from "./tipos";
@@ -162,8 +163,9 @@ export const datosArchivo: Datos = {
       const jueces = new Set(a.integrantes.filter((i) => i.juez).map((i) => i.id));
       for (const v of a.votos) {
         if (v.anulado) continue;
-        const puntos = jueces.has(v.integranteId) ? PUNTOS_JUEZ : 1;
         for (const [t, n] of Object.entries(v.elecciones)) {
+          // El voto de un juez vale doble solo en Joven del Año.
+          const puntos = t === JOVEN_DEL_ANO && jueces.has(v.integranteId) ? PUNTOS_JUEZ : 1;
           r[t] ??= {};
           r[t][n] = (r[t][n] ?? 0) + puntos;
         }

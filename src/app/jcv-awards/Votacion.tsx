@@ -39,7 +39,8 @@ export function Votacion(props: Props) {
   const [nombre, setNombre] = useState(props.sigueComo?.nombre ?? "");
   const [votanteId, setVotanteId] = useState(props.sigueComo?.id ?? "");
   // Uno se ve en las categorías donde está nominado, pero no se puede elegir (ver VotarCategoria).
-  const categorias = props.categorias;
+  // Al entrar, el servidor manda las que le tocan (un juez recibe también las de solo jueces).
+  const [categorias, setCategorias] = useState(props.categorias);
   const [elecciones, setElecciones] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [enviando, iniciar] = useTransition();
@@ -86,6 +87,7 @@ export function Votacion(props: Props) {
             setNombre(r.nombre);
             setVotanteId(id);
             if (r.tipo === "ya-voto") return setPantalla({ p: "ya-voto", nombre: r.nombre, cuando: r.cuando });
+            setCategorias(r.categorias);
             setElecciones({});
             setPantalla({ p: "categoria", i: 0 });
           })

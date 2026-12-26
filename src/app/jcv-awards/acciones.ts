@@ -12,13 +12,15 @@ import {
 } from "@/lib/jcv/config";
 import { esElMismo } from "@/lib/jcv/votacion";
 import { datosPublicos } from "@/lib/jcv/publico";
+import { categoriasPara, type Categoria } from "@/lib/jcv/categorias";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { habilitado } from "@/lib/jcv/nombres";
 import { cuando } from "@/lib/jcv/fechas";
 import { cerrarVotante, dispositivo, iniciarVotante, red, votanteActual } from "@/lib/jcv/sesion";
 
 export type ResultadoEntrar =
-  | { tipo: "ok"; nombre: string }
+  /** categorias: todas las que le tocan a esta persona (un juez recibe también las de solo jueces). */
+  | { tipo: "ok"; nombre: string; categorias: Categoria[] }
   | { tipo: "ya-voto"; nombre: string; cuando: string }
   | { tipo: "error"; mensaje: string };
 
@@ -72,7 +74,7 @@ export async function entrar(integranteId: string, digitos: string): Promise<Res
   if (yaVoto) return { tipo: "ya-voto", nombre: persona.nombre, cuando: cuando(yaVoto.hora) };
 
   await iniciarVotante(persona.id);
-  return { tipo: "ok", nombre: persona.nombre };
+  return { tipo: "ok", nombre: persona.nombre, categorias: categoriasPara((await datosPublicos()).categorias, persona.juez) };
 }
 
 export type ResultadoEnviar =
@@ -92,7 +94,7 @@ export async function enviarVotos(elecciones: Record<string, string>): Promise<R
 
   // Una elección válida por cada categoría, y nada más.
   const limpias: Record<string, string> = {};
-  for (const t of publico.categorias) {
+  for (const t of categoriasPara(publico.categorias, persona.juez)) {
     const n = elecciones?.[t.id];
     const elegido = t.nominados.find((x) => x.id === n);
     if (!elegido) return { tipo: "error", mensaje: `Te falta elegir en ${t.nombre}.` };
