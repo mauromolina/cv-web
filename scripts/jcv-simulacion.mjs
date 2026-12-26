@@ -61,7 +61,15 @@ function celular(senal = "buena", quien = "") {
       jar.set(par.slice(0, i), par.slice(i + 1));
     }
   };
-  const pedir = async (paso, url, opciones = {}, limite = 30000) => {
+  // Tope duro: si algo de la red de Node se queda colgado (pasó leyendo fotos con señal mala), igual se corta.
+  const pedir = (paso, url, opciones = {}, limite = 30000) =>
+    Promise.race([
+      pedirUnaVez(paso, url, opciones, limite),
+      dormir(limite + 5000).then(() => {
+        throw Object.assign(new Error("no respondió en 35 s"), { red: true });
+      }),
+    ]);
+  const pedirUnaVez = async (paso, url, opciones, limite) => {
     const inicio = Date.now();
     if (quien && enCurso.has(quien)) enCurso.set(quien, `esperando respuesta: ${paso} (desde ${reloj()})`);
     const control = new AbortController();
@@ -279,6 +287,7 @@ function llegada() {
 }
 
 // ---------- la gente real: nombres de la página + 4 números de la lista (solo en memoria) ----------
+const nombresPorId = new Map();
 const sinTildes = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 async function padronReal() {
   const { execFileSync } = await import("node:child_process");
@@ -304,6 +313,7 @@ async function padronReal() {
   const html = await (await fetch(PAGINA)).text();
   const plano = html.replace(/\\"/g, '"');
   const enPagina = [...plano.matchAll(/\{"id":"([^"]+)","nombre":"([^"]+)"\}/g)].map(([, id, nombre]) => ({ id, nombre }));
+  for (const p of enPagina) nombresPorId.set(p.id, p.nombre);
   const votantes = [];
   const sinNumero = [];
   for (const p of enPagina) {
@@ -360,6 +370,6 @@ if (errores.length) {
 }
 console.log(`\nVotos esperados por categoría (comparar con Resultados del panel; Joven del Año: juez = 2):`);
 for (const [cat, noms] of Object.entries(esperados)) {
-  console.log(`  ${cat}: ${Object.entries(noms).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")}`);
+  console.log(`  ${cat}: ${Object.entries(noms).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${nombresPorId.get(k) ?? k} ${n}`).join(", ")}`);
 }
 process.exit(0);
