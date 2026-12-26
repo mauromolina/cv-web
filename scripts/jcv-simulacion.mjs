@@ -1,9 +1,11 @@
 // JCV Awards · simula una votación real contra la web publicada, con personas de prueba.
 //
-// Antes: cargar en la base las personas de prueba (SQL en el vault, nota "Simulación de la votación").
-// Después: borrarlas con el SQL de limpieza (se van también sus votos).
+// Dos formas:
+//  - LISTA="ruta/Listado.xlsx": vota la gente REAL de la base, con los 4 números que salen de esa lista
+//    (se leen en memoria; nunca se muestran ni se guardan). Después hay que borrar los votos (SQL del vault).
+//  - Sin LISTA: personas de prueba "sim-01…" (cargadas antes con el SQL del vault).
 //
-//   node scripts/jcv-simulacion.mjs                 → 60 personas, llegada como el día del evento (~25 min)
+//   LISTA=~/Downloads/Listado.xlsx node scripts/jcv-simulacion.mjs   → todos, llegada como el día del evento (~25 min)
 //   MODO=pico node scripts/jcv-simulacion.mjs       → las 60 entran en el mismo minuto
 //   ESCALA=0.3 node scripts/jcv-simulacion.mjs      → mismos pasos, tiempos ×0,3 (más rápido)
 //
@@ -14,8 +16,8 @@
 // No usa ni muestra números reales: las personas de prueba tienen celulares 99900000NN.
 
 const BASE = process.env.BASE || "https://cristoviviente.com";
+const LISTA = process.env.LISTA;
 const N = Number(process.env.N || 60);
-const JUECES = Number(process.env.JUECES || 6);
 const MODO = process.env.MODO || "real";
 const ESCALA = Number(process.env.ESCALA || 1);
 const PAGINA = `${BASE}/jcv-awards`;
@@ -88,8 +90,10 @@ async function accion(tel, paso, nombre, args) {
 }
 
 // ---------- una persona votando ----------
+let numerosRechazados = 0;
+let frenar = false;
 const esperados = {}; // categoría -> nominado -> votos (con el doble del juez en Joven del Año)
-const resumen = { votaron: 0, yaVoto: 0, seFueron: 0, tipeoMal: 0, recargas: 0, dobleEnvio: 0 };
+const resumen = { jueces: 0, votaron: 0, yaVoto: 0, seFueron: 0, tipeoMal: 0, recargas: 0, dobleEnvio: 0 };
 
 async function abrirPagina(tel, quien) {
   const { r, cuerpo } = await tel.pedir("abrir página", PAGINA);
@@ -98,11 +102,7 @@ async function abrirPagina(tel, quien) {
   return cuerpo;
 }
 
-async function persona(n) {
-  const quien = `Sim ${String(n).padStart(2, "0")}`;
-  const id = `sim-${String(n).padStart(2, "0")}`;
-  const digitos = String(n).padStart(4, "0");
-  const juez = n <= JUECES;
+async function persona({ id, quien, digitos }) {
   const tel = celular();
   try {
     const html = await abrirPagina(tel, quien);
@@ -111,17 +111,23 @@ async function persona(n) {
     await espera(azar(4000, 20000)); // lee la entrada, busca su nombre
 
     // Algunos se equivocan con los números la primera vez.
-    if (Math.random() < 0.08) {
+    if (!frenar && Math.random() < 0.08) {
       resumen.tipeoMal++;
-      const mal = await accion(tel, "entrar (números mal)", "entrar", [id, String((n + 7) % 10000).padStart(4, "0")]);
+      const mal = await accion(tel, "entrar (números mal)", "entrar", [id, String((Number(digitos) + 7) % 10000).padStart(4, "0")]);
       if (mal.tipo !== "error" || !/no coinciden/.test(mal.mensaje)) fallo("entrar (números mal)", quien, JSON.stringify(mal).slice(0, 120));
       await espera(azar(3000, 8000));
     }
+    if (frenar) return fallo("entrar", quien, "no entra: la simulación se frenó");
     let r = await accion(tel, "entrar", "entrar", [id, digitos]);
+    if (r.tipo === "error" && /no coinciden|bloquead|intentos/.test(r.mensaje)) {
+      // Con los números correctos no debería pasar: si se repite, la lista está mal leída y frenamos
+      // para no bloquear a nadie ni a esta red.
+      if (++numerosRechazados >= 2) frenar = true;
+    }
     if (r.tipo !== "ok") return fallo("entrar", quien, r.mensaje || r.tipo);
     const categorias = r.categorias;
-    if (juez && categorias.length < 7) fallo("entrar", quien, `es juez y recibió ${categorias.length} categorías`);
-    if (!juez && categorias.some((c) => c.soloJueces)) fallo("entrar", quien, "no es juez y recibió categorías de jueces");
+    const juez = categorias.some((c) => c.soloJueces); // solo a los jueces les llegan esas categorías
+    resumen.jueces += juez ? 1 : 0;
 
     // El celular baja las fotos chicas de todas las categorías.
     const fotos = [...new Set(categorias.filter((c) => !c.todos).flatMap((c) => c.nominados.map((x) => x.foto).filter(Boolean)))];
@@ -132,7 +138,8 @@ async function persona(n) {
     for (const c of categorias) {
       const lento = Math.random() < 0.15;
       await espera(lento ? azar(60000, 180000) : azar(5000, 35000));
-      elecciones[c.id] = elegir(c.nominados).id;
+      // Nadie se vota a sí mismo (la web no lo deja): se elige entre los demás.
+      elecciones[c.id] = elegir(c.nominados.filter((x) => !x.personas?.includes(id))).id;
       if (Math.random() < 0.04) {
         resumen.recargas++; // recarga la página a mitad de camino (vuelve con su sesión)
         await abrirPagina(tel, quien);
@@ -196,17 +203,65 @@ function llegada() {
   return u < 0.5 ? azar(0, 180000) : u < 0.85 ? azar(180000, 720000) : azar(720000, 1200000);
 }
 
+// ---------- la gente real: nombres de la página + 4 números de la lista (solo en memoria) ----------
+const sinTildes = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+async function padronReal() {
+  const { execFileSync } = await import("node:child_process");
+  const leer = (parte) => execFileSync("unzip", ["-p", LISTA.replace(/^~/, process.env.HOME), parte], { maxBuffer: 1 << 26 }).toString("utf8");
+  const xml = (t) => t.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+  const textos = [...leer("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => xml([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join("")));
+  const filas = [...leer("xl/worksheets/sheet1.xml").matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map((r) =>
+    [...r[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map(([, attrs, dentro = ""]) => {
+      const tipo = attrs.match(/\bt="(\w+)"/)?.[1];
+      const v = dentro.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? dentro.match(/<t[^>]*>([\s\S]*?)<\/t>/)?.[1] ?? "";
+      if (tipo === "s") return textos[Number(v)] ?? "";
+      // Excel guarda los celulares como número (ej. 5.491112345678E12): se pasa a dígitos enteros.
+      if (/e/i.test(v)) return Number.isInteger(Number(v)) ? BigInt(Number(v)).toString() : "";
+      return xml(v);
+    }));
+  const porNombre = new Map();
+  for (const celdas of filas) {
+    const nombre = celdas.find((c) => /[a-záéíóúñ]/i.test(c) && (c.match(/\d/g) || []).length < 6);
+    const numero = celdas.map((c) => String(c).replace(/\D/g, "")).find((d) => d.length >= 8);
+    if (nombre && numero) porNombre.set(sinTildes(nombre), numero.slice(-4));
+  }
+  // Los nombres (y sus ids) tal como están en la base: salen de la página, como los ve cualquiera.
+  const html = await (await fetch(PAGINA)).text();
+  const plano = html.replace(/\\"/g, '"');
+  const enPagina = [...plano.matchAll(/\{"id":"([^"]+)","nombre":"([^"]+)"\}/g)].map(([, id, nombre]) => ({ id, nombre }));
+  const votantes = [];
+  const sinNumero = [];
+  for (const p of enPagina) {
+    const d = porNombre.get(sinTildes(p.nombre));
+    if (d) votantes.push({ id: p.id, quien: p.nombre, digitos: d });
+    else sinNumero.push(p.nombre);
+  }
+  console.log(`Lista: ${porNombre.size} con número · página: ${enPagina.length} nombres · van a votar: ${votantes.length}`);
+  // VERIFICAR="Nombre:1234" confirma que la lista se leyó bien con un caso conocido (sin mostrar números).
+  if (process.env.VERIFICAR) {
+    const [n, d] = process.env.VERIFICAR.split(":");
+    console.log(`Control con ${n}: ${votantes.find((v) => v.quien === n)?.digitos === d ? "coincide ✓" : "NO coincide ✗"}`);
+  }
+  if (sinNumero.length) console.log(`No encontré su número en la lista (no votan): ${sinNumero.join(", ")}`);
+  return votantes;
+}
+
 const pct = (xs, p) => xs.slice().sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor((p / 100) * xs.length))];
 
 ACCIONES = await buscarAcciones();
-console.log(`Simulación ${MODO} · ${N} personas (${JUECES} jueces) · ${PAGINA} · escala de tiempo ×${ESCALA}\n`);
+const votantes = LISTA ? await padronReal() : Array.from({ length: N }, (_, i) => {
+  const n = String(i + 1).padStart(2, "0");
+  return { id: `sim-${n}`, quien: `Sim ${n}`, digitos: n.padStart(4, "0") };
+});
+if (process.env.SOLO_LISTA) process.exit(0); // SOLO_LISTA=1: solo revisa quiénes podrían votar, no vota nadie
+console.log(`Simulación ${MODO} · ${votantes.length} personas · ${PAGINA} · escala de tiempo ×${ESCALA}\n`);
 const v = vigia();
-await Promise.all(Array.from({ length: N }, (_, i) => espera(llegada()).then(() => persona(i + 1))));
+await Promise.all(votantes.map((p) => espera(llegada()).then(() => persona(p))));
 corriendo = false;
 await v;
 
 console.log(`\n===== Resumen (${reloj()}) =====`);
-console.log(`Votaron: ${resumen.votaron} de ${N} · errores: ${errores.length}`);
+console.log(`Votaron: ${resumen.votaron} de ${votantes.length} (${resumen.jueces} jueces) · errores: ${errores.length}`);
 console.log(`Situaciones: ${resumen.tipeoMal} se equivocaron de números, ${resumen.recargas} recargaron, ${resumen.seFueron} se fueron y volvieron, ${resumen.dobleEnvio} tocaron Enviar dos veces, ${resumen.yaVoto} volvieron a entrar y vieron "ya votaste"`);
 console.log(`\nTiempos (ms)            cant   mediana   p95    máx`);
 for (const [paso, xs] of Object.entries(medidas)) {
