@@ -93,6 +93,22 @@ const aIntegrante = (f: Fila): Integrante => ({
   enJovenDelAno: f.en_joven !== false,
 });
 
+/** Antes, el estado se guardaba como texto dentro del jsonb (el "$1::jsonb" lo codificaba dos veces) y al
+ *  leerlo se desparramaban sus letras como claves "0", "1", "2"…: en cada cambio crecía ~10 veces y no
+ *  guardaba lo que se cambiaba. Ahora se guarda con "$1::text::jsonb" y esto repara lo viejo al leerlo. */
+const comoObjeto = (v: unknown): Partial<Estado> => {
+  let o = v;
+  if (typeof o === "string") {
+    try {
+      o = JSON.parse(o);
+    } catch {
+      return {};
+    }
+  }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+  return Object.fromEntries(Object.entries(o).filter(([k]) => !/^\d+$/.test(k))) as Partial<Estado>;
+};
+
 const ESTADO_INICIAL: Estado = { votacionAbierta: true, mostrarPorcentaje: true, vinculos: {} };
 
 export function crearDatosSql(ej: Ejecutor): Datos {
@@ -116,7 +132,7 @@ export function crearDatosSql(ej: Ejecutor): Datos {
         for (const s of ESQUEMA.split(";").map((x) => x.trim()).filter(Boolean)) await tx(s);
         await tx(SIN_ACCESO_PUBLICO);
         await tx(
-          `insert into jcv_config (clave, valor) values ('esquema', $1::jsonb) on conflict (clave) do update set valor = excluded.valor`,
+          `insert into jcv_config (clave, valor) values ('esquema', $1::text::jsonb) on conflict (clave) do update set valor = excluded.valor`,
           [JSON.stringify(VERSION_ESQUEMA)],
         );
       });
@@ -134,12 +150,12 @@ export function crearDatosSql(ej: Ejecutor): Datos {
   return {
     async estado() {
       const [f] = await q(`select valor from jcv_config where clave = 'estado'`);
-      return { ...ESTADO_INICIAL, ...((f?.valor as Partial<Estado>) ?? {}) };
+      return { ...ESTADO_INICIAL, ...comoObjeto(f?.valor) };
     },
     async cambiarEstado(c) {
       const nuevo = { ...(await this.estado()), ...c };
       await q(
-        `insert into jcv_config (clave, valor) values ('estado', $1::jsonb)
+        `insert into jcv_config (clave, valor) values ('estado', $1::text::jsonb)
          on conflict (clave) do update set valor = excluded.valor`,
         [JSON.stringify(nuevo)],
       );
