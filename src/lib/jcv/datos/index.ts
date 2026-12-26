@@ -17,7 +17,8 @@ function crear(): Datos {
   if (URL_BASE) {
     const local = /localhost|127\.0\.0\.1/.test(URL_BASE);
     // prepare: false para que funcione también con el "pooler" de Supabase.
-    const sql = postgres(URL_BASE, { ssl: local ? false : "require", max: 3, prepare: false, idle_timeout: 20 });
+    // connect_timeout: si la base no contesta, falla a los 10 s en vez de dejar la página cargando.
+    const sql = postgres(URL_BASE, { ssl: local ? false : "require", max: 5, prepare: false, idle_timeout: 20, connect_timeout: 10 });
     return crearDatosSql({
       q: (t, p) => sql.unsafe(t, (p ?? []) as never[]),
       transaccion: (fn) => sql.begin((tx) => fn((t, p) => tx.unsafe(t, (p ?? []) as never[]))) as never,

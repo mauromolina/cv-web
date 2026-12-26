@@ -58,6 +58,15 @@ export function Votacion(props: Props) {
     } catch {}
   }, [elecciones]);
 
+  // Mientras escribe su nombre, el celular ya baja las fotos chicas de todas las categorías (~350 KB en total):
+  // así cada categoría aparece con sus fotos al instante, aunque la señal sea mala.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      for (const c of categorias) if (!c.todos) for (const n of c.nominados) if (n.foto) new window.Image().src = fotoChica(n.foto)!;
+    }, 800);
+    return () => clearTimeout(t);
+  }, [categorias]);
+
   // Cada pantalla nueva arranca arriba de todo.
   useEffect(() => {
     window.scrollTo(0, 0);

@@ -7,6 +7,9 @@ type Fila = Record<string, unknown>;
 export type Consulta = (texto: string, params?: unknown[]) => Promise<Fila[]>;
 export type Ejecutor = { q: Consulta; transaccion<T>(fn: (q: Consulta) => Promise<T>): Promise<T> };
 
+/** Subilo cuando cambie ESQUEMA: así la web vuelve a correr la preparación una vez. */
+const VERSION_ESQUEMA = 2;
+
 export const ESQUEMA = `
 create table if not exists jcv_config (clave text primary key, valor jsonb not null);
 create table if not exists jcv_integrantes (
@@ -96,8 +99,17 @@ export function crearDatosSql(ej: Ejecutor): Datos {
   const preparar = () => {
     // Si falla (ej. la base no responde), se vuelve a intentar en el próximo pedido.
     listo ??= (async () => {
+      // Lo normal: las tablas ya están al día y alcanza con UNA consulta (antes eran ~17 en cada arranque).
+      const yaEsta = await ej
+        .q(`select valor from jcv_config where clave = 'esquema'`)
+        .then(([f]) => f?.valor === VERSION_ESQUEMA, () => false);
+      if (yaEsta) return;
       for (const s of ESQUEMA.split(";").map((x) => x.trim()).filter(Boolean)) await ej.q(s);
       await ej.q(SIN_ACCESO_PUBLICO);
+      await ej.q(
+        `insert into jcv_config (clave, valor) values ('esquema', $1::jsonb) on conflict (clave) do update set valor = excluded.valor`,
+        [JSON.stringify(VERSION_ESQUEMA)],
+      );
     })().catch((e) => {
       listo = null;
       throw e;
@@ -244,8 +256,11 @@ export function crearDatosSql(ej: Ejecutor): Datos {
           [id, integranteId, dispositivo],
         );
         if (r.length === 0) return "ya-voto" as const;
-        for (const [terna, nominado] of Object.entries(elecciones)) {
-          await tq(`insert into jcv_elecciones (voto_id, terna_id, nominado_id) values ($1, $2, $3)`, [id, terna, nominado]);
+        // Todas las categorías en una sola consulta (antes, una por categoría).
+        const filas = Object.entries(elecciones);
+        if (filas.length) {
+          const lugares = filas.map((_, i) => `($1, $${i * 2 + 2}, $${i * 2 + 3})`).join(", ");
+          await tq(`insert into jcv_elecciones (voto_id, terna_id, nominado_id) values ${lugares}`, [id, ...filas.flat()]);
         }
         return "ok" as const;
       });

@@ -8,6 +8,16 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [new URL("https://i.ytimg.com/vi/**")],
   },
+  // JCV Awards: las fotos de los nominados quedan guardadas 1 hora en cada celular, así no se
+  // vuelven a pedir al pasar de categoría ni al volver a entrar. Cada publicación nueva renueva las de Vercel.
+  async headers() {
+    return [
+      {
+        source: "/jcv-awards/nominados/:ruta*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
