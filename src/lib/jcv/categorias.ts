@@ -60,10 +60,11 @@ export const CATEGORIAS: Categoria[] = [
     "Morena Sarmiento",
   ]),
   categoria("adorador", "Joven Adorador del Año", ["Valentina Marrero", "Ludmila Diakovsky", "Mateo Marrero", "Sofía Almirón", "Valentín Marrero"], true),
-  categoria("testimonio", "Testimonio del Año", ["Cecilia", "Ana", "Ezequiel", "Alicia", "Moira y Demián", "Fernando", "Matías Rodríguez", "Diego"]),
+  // Testimonio del Año: se sacó de la votación el 26/12 (cambio de último momento). Para volver a ponerla, borrar `seVota: false`.
+  { ...categoria("testimonio", "Testimonio del Año", ["Cecilia", "Ana", "Ezequiel", "Alicia", "Moira y Demián", "Fernando", "Matías Rodríguez", "Diego"]), seVota: false },
 ];
 
-/** Las que se votan en la web: todas. La 3 y la 5 solo los jueces (ver categoriasPara). */
+/** Las que se votan en la web: todas menos Testimonio. La 3 y la 5 solo los jueces (ver categoriasPara). */
 export const CATEGORIAS_VOTADAS = CATEGORIAS.filter((c) => c.seVota);
 
 /** Las categorías que le tocan a cada votante: los jueces, todas; el resto, sin las de solo jueces. */
