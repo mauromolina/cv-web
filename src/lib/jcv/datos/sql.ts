@@ -101,16 +101,25 @@ export function crearDatosSql(ej: Ejecutor): Datos {
     // Si falla (ej. la base no responde), se vuelve a intentar en el próximo pedido.
     listo ??= (async () => {
       // Lo normal: las tablas ya están al día y alcanza con UNA consulta (antes eran ~17 en cada arranque).
-      const yaEsta = await ej
-        .q(`select valor from jcv_config where clave = 'esquema'`)
-        .then(([f]) => f?.valor === VERSION_ESQUEMA, () => false);
+      const alDia = (filas: Fila[]) => Number(filas[0]?.valor) === VERSION_ESQUEMA;
+      const yaEsta = await ej.q(`select valor from jcv_config where clave = 'esquema'`).then(alDia, () => false);
       if (yaEsta) return;
-      for (const s of ESQUEMA.split(";").map((x) => x.trim()).filter(Boolean)) await ej.q(s);
-      await ej.q(SIN_ACCESO_PUBLICO);
-      await ej.q(
-        `insert into jcv_config (clave, valor) values ('esquema', $1::jsonb) on conflict (clave) do update set valor = excluded.valor`,
-        [JSON.stringify(VERSION_ESQUEMA)],
-      );
+      // Preparar las tablas toma candados fuertes. Si muchas visitas lo hacen a la vez (pasa justo después
+      // de publicar), se traban entre ellas y la base deja a todos esperando. Por eso va en UNA transacción,
+      // de a una por vez (candado "consultivo"), y si algo está ocupado se rinde rápido en vez de colgarse.
+      await ej.transaccion(async (tx) => {
+        await tx(`set local lock_timeout = '4s'`);
+        await tx(`select pg_advisory_xact_lock(72027)`);
+        await tx(`create table if not exists jcv_config (clave text primary key, valor jsonb not null)`);
+        const otraYaLoHizo = alDia(await tx(`select valor from jcv_config where clave = 'esquema'`));
+        if (otraYaLoHizo) return;
+        for (const s of ESQUEMA.split(";").map((x) => x.trim()).filter(Boolean)) await tx(s);
+        await tx(SIN_ACCESO_PUBLICO);
+        await tx(
+          `insert into jcv_config (clave, valor) values ('esquema', $1::jsonb) on conflict (clave) do update set valor = excluded.valor`,
+          [JSON.stringify(VERSION_ESQUEMA)],
+        );
+      });
     })().catch((e) => {
       listo = null;
       throw e;

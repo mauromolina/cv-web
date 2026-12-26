@@ -35,16 +35,22 @@ function crear(): Datos {
       (sql ??= postgres(url, { ssl: local ? false : "require", max: 3, prepare: false, idle_timeout: 5, max_lifetime: 60, connect_timeout: 8 }));
     const conLimite = async <T>(hacer: (c: postgres.Sql) => Promise<T>): Promise<T> => {
       const c = cliente();
+      const trabajo = hacer(c);
+      trabajo.catch(() => {}); // si falla después de rendirnos, que no tire abajo la función entera
       let reloj: ReturnType<typeof setTimeout> | undefined;
       const limite = new Promise<never>((_, no) => {
         reloj = setTimeout(() => {
-          if (sql === c) sql = null; // la próxima consulta arranca con conexiones nuevas
-          c.end({ timeout: 0 }).catch(() => {});
+          // La próxima consulta arranca con conexiones nuevas. Esta se cierra con calma: las otras
+          // consultas que iban por ella (ej. el resto del panel) tienen unos segundos para terminar.
+          if (sql === c) {
+            sql = null;
+            c.end({ timeout: 5 }).catch(() => {});
+          }
           no(new BaseSinRespuesta());
         }, ESPERA_MS);
       });
       try {
-        return await Promise.race([hacer(c), limite]);
+        return await Promise.race([trabajo, limite]);
       } finally {
         clearTimeout(reloj);
       }
