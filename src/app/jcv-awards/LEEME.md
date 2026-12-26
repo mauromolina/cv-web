@@ -92,6 +92,8 @@ Para eso cada nominado de las categorías fijas tiene que estar **vinculado** co
 
 ## Fotos de los nominados
 
+- **Desde el 25/12 las fotos publicadas son las retocadas** (luz y color parejos, fondo desenfocado con el degradé de los Awards), hechas sobre el mismo recorte. Están en el vault en `Fotos nominados/retocadas 800/`; las sin retocar, en `cuadradas 800/`. Para cambiar una: poner la 800×800 en `public/jcv-awards/nominados/` y su versión 240×240 en `chico/`, sin EXIF. No volver a pasar el script de recorte sobre las retocadas.
+
 - `public/jcv-awards/nominados/<slug>.jpg` (800×800, para la revelación) y `chico/<slug>.jpg` (240×240, para la lista del celular). Se arman con `scripts/jcv-caras.swift` (detecta las caras con Vision de la Mac) y `scripts/jcv-recortar-fotos.py` (instrucciones arriba del script): todas con el mismo encuadre (la cara ocupa ~45 % del alto, centrada en la nariz) y sin datos EXIF (ubicación, etc.).
 - La lista de las que existen está en `src/lib/jcv/fotos.ts`: si agregás una, sumala ahí. Las que faltan se ven con las iniciales, sin pedir nada.
 - Una persona sin foto propia usa la de su otra nominación si es la misma persona (ej. "Matías" vinculado a Matías Segovia). En la lista de Joven del Año del celular no hay fotos (no hay de todos); en la revelación, los finalistas que son nominados usan la suya.
