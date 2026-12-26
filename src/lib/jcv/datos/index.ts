@@ -4,7 +4,7 @@
 import "server-only";
 import postgres from "postgres";
 import type { Datos } from "./tipos";
-import { crearDatosSql } from "./sql";
+import { crearDatosSql, type Ejecutor } from "./sql";
 import { datosArchivo } from "./archivo";
 
 export type * from "./tipos";
@@ -26,6 +26,13 @@ export class BaseSinRespuesta extends Error {
   }
 }
 
+/** Fallas de la conexión (no de la consulta en sí): vale la pena probar otra vez con una conexión nueva. */
+const sePuedeReintentar = (e: unknown) => {
+  if (e instanceof BaseSinRespuesta) return true;
+  const codigo = String((e as { code?: unknown })?.code ?? "");
+  return /^CONNECT|^CONNECTION_|^ECONN|^EPIPE|^ETIMEDOUT|^EAI_AGAIN/.test(codigo);
+};
+
 function crear(): Datos {
   if (URL_BASE) {
     const url = URL_BASE;
@@ -40,11 +47,13 @@ function crear(): Datos {
     let ultimoUso = 0;
     const descartar = (c: postgres.Sql) => {
       if (sql === c) sql = null;
-      c.end({ timeout: 5 }).catch(() => {}); // con calma: lo que iba por ahí tiene unos segundos para terminar
+      // Con calma: con mucha gente a la vez, por esa conexión van otras consultas sanas que solo estaban
+      // esperando turno. Se les da hasta 30 s para terminar en vez de cortarlas (antes eran 5 s y fallaban).
+      c.end({ timeout: 30 }).catch(() => {});
     };
     const cliente = () => {
       if (sql && enCurso === 0 && Date.now() - ultimoUso > QUIETA_MS) descartar(sql);
-      return (sql ??= postgres(url, { ssl: local ? false : "require", max: 3, prepare: false, idle_timeout: 5, max_lifetime: 60, connect_timeout: 8 }));
+      return (sql ??= postgres(url, { ssl: local ? false : "require", max: 10, prepare: false, idle_timeout: 5, max_lifetime: 60, connect_timeout: 8 }));
     };
     const conLimite = async <T>(hacer: (c: postgres.Sql) => Promise<T>, espera: number, que: string): Promise<T> => {
       const c = cliente();
@@ -76,13 +85,22 @@ function crear(): Datos {
         try {
           return await una();
         } catch (e) {
-          if (!(e instanceof BaseSinRespuesta)) throw e;
+          if (!sePuedeReintentar(e)) throw e;
           return conLimite((c) => c.unsafe(t, (p ?? []) as never[]) as Promise<never>, ESPERA_MS, `reintento: ${nombre(t)}`);
         }
       },
-      // Las transacciones (votar, intentos) no se reintentan: no sabemos si la primera llegó a guardarse.
-      transaccion: (fn) =>
-        conLimite((c) => c.begin((tx) => fn((t, p) => tx.unsafe(t, (p ?? []) as never[]))) as never, ESPERA_MS, "transacción"),
+      // Las transacciones también se reintentan una vez si falló la conexión: votar no puede duplicarse
+      // (la base acepta un solo voto vigente por persona; si el primero llegó, el segundo dice "ya votó").
+      transaccion: async <T>(fn: Parameters<Ejecutor["transaccion"]>[0]): Promise<T> => {
+        const una = (espera: number, que: string) =>
+          conLimite<T>((c) => c.begin((tx) => fn((t, p) => tx.unsafe(t, (p ?? []) as never[]))) as never, espera, que);
+        try {
+          return await una(ESPERA_MS, "transacción");
+        } catch (e) {
+          if (!sePuedeReintentar(e)) throw e;
+          return una(ESPERA_MS, "reintento: transacción");
+        }
+      },
     });
   }
   if (process.env.NODE_ENV !== "production" || process.env.JCV_DATOS_PRUEBA === "1") return datosArchivo;

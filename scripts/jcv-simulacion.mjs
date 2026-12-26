@@ -50,7 +50,7 @@ const senalAlAzar = () => {
 };
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms)); // tiempo real (la red no se acelera con ESCALA)
 
-function celular(senal = "buena") {
+function celular(senal = "buena", quien = "") {
   const red = SENALES[senal];
   const jar = new Map();
   const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
@@ -63,6 +63,7 @@ function celular(senal = "buena") {
   };
   const pedir = async (paso, url, opciones = {}, limite = 30000) => {
     const inicio = Date.now();
+    if (quien && enCurso.has(quien)) enCurso.set(quien, `esperando respuesta: ${paso} (desde ${reloj()})`);
     const control = new AbortController();
     const tiempo = setTimeout(() => control.abort(new Error("no respondió en 30 s")), limite);
     // Con mala señal, a veces la conexión se corta en el medio (después de mandar el pedido).
@@ -137,6 +138,8 @@ async function accion(tel, paso, nombre, args) {
 }
 
 // ---------- una persona votando ----------
+/** Qué está haciendo cada persona que todavía no terminó (para saber dónde se trabó si algo no termina). */
+const enCurso = new Map();
 let numerosRechazados = 0;
 let frenar = false;
 const esperados = {}; // categoría -> nominado -> votos (con el doble del juez en Joven del Año)
@@ -163,7 +166,8 @@ async function abrirPagina(tel, quien) {
 async function persona({ id, quien, digitos }) {
   const senal = senalAlAzar();
   resumen.senal[senal]++;
-  const tel = celular(senal);
+  const tel = celular(senal, quien);
+  enCurso.set(quien, "abriendo la página");
   try {
     const html = await abrirPagina(tel, quien);
     if (html === null) return;
@@ -200,6 +204,7 @@ async function persona({ id, quien, digitos }) {
     // Recorre las categorías.
     const elecciones = {};
     for (const c of categorias) {
+      enCurso.set(quien, `mirando ${c.nombre ?? c.id} (desde ${reloj()})`);
       const lento = Math.random() < 0.15;
       await espera(lento ? azar(60000, 180000) : azar(5000, 35000));
       // Nadie se vota a sí mismo (la web no lo deja): se elige entre los demás.
@@ -211,6 +216,7 @@ async function persona({ id, quien, digitos }) {
     }
     if (Math.random() < 0.05) {
       resumen.seFueron++; // se va (ej. le hablan) y vuelve unos minutos después
+      enCurso.set(quien, `se fue un rato (desde ${reloj()})`);
       await espera(azar(120000, 300000));
       await abrirPagina(tel, quien);
     }
@@ -242,6 +248,8 @@ async function persona({ id, quien, digitos }) {
     }
   } catch (e) {
     fallo("?", quien, e.message);
+  } finally {
+    enCurso.delete(quien);
   }
 }
 
@@ -323,9 +331,16 @@ const votantes = LISTA ? await padronReal() : Array.from({ length: N }, (_, i) =
 if (process.env.SOLO_LISTA) process.exit(0); // SOLO_LISTA=1: solo revisa quiénes podrían votar, no vota nadie
 console.log(`Simulación ${MODO} · ${votantes.length} personas · ${PAGINA} · escala de tiempo ×${ESCALA}\n`);
 const v = vigia();
-await Promise.all(votantes.map((p) => espera(llegada()).then(() => persona(p))));
+// Tope de tiempo: si alguien no terminó en MAX_MIN minutos, se corta igual y se informa dónde quedó.
+const MAX_MIN = Number(process.env.MAX_MIN || 30);
+let tope;
+await Promise.race([
+  Promise.all(votantes.map((p) => espera(llegada()).then(() => persona(p)))),
+  new Promise((r) => (tope = setTimeout(r, MAX_MIN * 60000))),
+]);
+clearTimeout(tope);
 corriendo = false;
-await v;
+await Promise.race([v, dormir(11000)]);
 
 console.log(`\n===== Resumen (${reloj()}) =====`);
 console.log(`Votaron: ${resumen.votaron} de ${votantes.length} (${resumen.jueces} jueces) · errores: ${errores.length}`);
@@ -335,6 +350,10 @@ console.log(`\nTiempos (ms)            cant   mediana   p95    máx`);
 for (const [paso, xs] of Object.entries(medidas)) {
   console.log(`${paso.padEnd(24)}${String(xs.length).padStart(4)}  ${String(pct(xs, 50)).padStart(7)}  ${String(pct(xs, 95)).padStart(6)}  ${String(Math.max(...xs)).padStart(6)}`);
 }
+if (enCurso.size) {
+  console.log(`\nNo terminaron en ${MAX_MIN} min (dónde quedaron):`);
+  for (const [q, p] of enCurso) console.log(`  ${q}: ${p}`);
+}
 if (errores.length) {
   console.log(`\nErrores:`);
   for (const e of errores) console.log(`  ${e.quien} · ${e.paso}: ${e.detalle}`);
@@ -343,3 +362,4 @@ console.log(`\nVotos esperados por categoría (comparar con Resultados del panel
 for (const [cat, noms] of Object.entries(esperados)) {
   console.log(`  ${cat}: ${Object.entries(noms).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")}`);
 }
+process.exit(0);
