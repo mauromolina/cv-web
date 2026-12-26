@@ -288,7 +288,7 @@ body:has(.jcv:not(.noche)) { background: var(--jcv-fondo-claro); }
 .jcv .medalla { display: block; border-radius: 50%; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); animation: jcv-medalla 9s ease-in-out infinite; }
 @keyframes jcv-medalla { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 
-/* "JCV Awards." de la v2: JCV grueso, Awards fino, punto turquesa, y "2027" en Antonio */
+/* "JCV Awards." de la v2: JCV grueso, Awards fino, punto turquesa, y "2026" en Antonio */
 .jcv .titulo-awards { font-family: var(--display); line-height: 0.92; letter-spacing: -0.045em; color: var(--ink); }
 .jcv .titulo-awards b { font-weight: 800; }
 .jcv .titulo-awards span.fino { font-family: var(--font-inter-fina), var(--text); font-weight: 300; letter-spacing: -0.04em; }
