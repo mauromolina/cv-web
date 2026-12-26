@@ -189,7 +189,7 @@ async function vigia() {
 }
 
 // ---------- llegada ----------
-function llegada(i) {
+function llegada() {
   if (MODO === "pico") return azar(0, 60000);
   // Como el día del evento: la mitad entra en los primeros 3 minutos, casi todos en 12, los últimos hasta 20.
   const u = Math.random();
@@ -201,7 +201,7 @@ const pct = (xs, p) => xs.slice().sort((a, b) => a - b)[Math.min(xs.length - 1, 
 ACCIONES = await buscarAcciones();
 console.log(`Simulación ${MODO} · ${N} personas (${JUECES} jueces) · ${PAGINA} · escala de tiempo ×${ESCALA}\n`);
 const v = vigia();
-await Promise.all(Array.from({ length: N }, (_, i) => espera(llegada(i)).then(() => persona(i + 1))));
+await Promise.all(Array.from({ length: N }, (_, i) => espera(llegada()).then(() => persona(i + 1))));
 corriendo = false;
 await v;
 
