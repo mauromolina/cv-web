@@ -38,7 +38,20 @@ const fallo = (paso, quien, detalle) => {
 };
 
 // ---------- un "celular" con sus cookies ----------
-function celular() {
+// Señal del celular. Buena: wifi/4G normal. Regular: 4G flojo. Mala: 3G o el fondo del salón, a veces se corta.
+const SENALES = {
+  buena: { latencia: [30, 120], kbps: 20000, corte: 0 },
+  regular: { latencia: [250, 700], kbps: 1500, corte: 0.02 },
+  mala: { latencia: [800, 2500], kbps: 250, corte: 0.1 },
+};
+const senalAlAzar = () => {
+  const u = Math.random();
+  return u < 0.6 ? "buena" : u < 0.85 ? "regular" : "mala";
+};
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms)); // tiempo real (la red no se acelera con ESCALA)
+
+function celular(senal = "buena") {
+  const red = SENALES[senal];
   const jar = new Map();
   const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
   const guardar = (r) => {
@@ -50,18 +63,37 @@ function celular() {
   };
   const pedir = async (paso, url, opciones = {}, limite = 30000) => {
     const inicio = Date.now();
+    const control = new AbortController();
+    const tiempo = setTimeout(() => control.abort(new Error("no respondió en 30 s")), limite);
+    // Con mala señal, a veces la conexión se corta en el medio (después de mandar el pedido).
+    const corte = Math.random() < red.corte ? setTimeout(() => control.abort(new Error("se cortó la señal")), azar(300, 4000)) : null;
     try {
-      const r = await fetch(url, { ...opciones, headers: { ...(opciones.headers || {}), cookie: cookie(), "user-agent": "jcv-simulacion" }, redirect: "manual", signal: AbortSignal.timeout(limite) });
+      await dormir(azar(...red.latencia)); // ida
+      const r = await fetch(url, { ...opciones, headers: { ...(opciones.headers || {}), cookie: cookie(), "user-agent": "jcv-simulacion" }, redirect: "manual", signal: control.signal });
       guardar(r);
-      const cuerpo = opciones.binario ? await r.arrayBuffer() : await r.text();
+      // La respuesta baja a la velocidad de la señal.
+      const partes = [];
+      for await (const parte of r.body ?? []) {
+        partes.push(parte);
+        if (red.kbps < 20000) await dormir((parte.length * 8) / red.kbps);
+      }
+      const bytes = Buffer.concat(partes);
+      await dormir(azar(...red.latencia) / 2); // vuelta
       anotar(paso, Date.now() - inicio);
-      return { r, cuerpo };
+      if (senal !== "buena") anotar(`${paso} [señal ${senal}]`, Date.now() - inicio);
+      return { r, cuerpo: opciones.binario ? bytes : bytes.toString("utf8") };
     } catch (e) {
       anotar(paso, Date.now() - inicio);
-      throw new Error(`${e.name === "TimeoutError" ? "no respondió en 30 s" : e.message}`);
+      const motivo = control.signal.aborted ? control.signal.reason?.message : e.message;
+      const error = new Error(motivo || "falló la conexión");
+      error.red = true; // falla de la señal, no de la web
+      throw error;
+    } finally {
+      clearTimeout(tiempo);
+      clearTimeout(corte);
     }
   };
-  return { pedir };
+  return { pedir, senal };
 }
 
 // ---------- acciones del servidor (las mismas que usa la página) ----------
@@ -77,7 +109,7 @@ async function buscarAcciones() {
   if (!ids.entrar || !ids.enviarVotos) throw new Error("No encontré las acciones entrar/enviarVotos en la página publicada.");
   return ids;
 }
-async function accion(tel, paso, nombre, args) {
+async function accionUnaVez(tel, paso, nombre, args) {
   const { r, cuerpo } = await tel.pedir(paso, PAGINA, {
     method: "POST",
     headers: { "Next-Action": ACCIONES[nombre], "Content-Type": "text/plain;charset=UTF-8", Accept: "text/x-component" },
@@ -88,22 +120,50 @@ async function accion(tel, paso, nombre, args) {
   if (!linea) throw new Error("respuesta sin resultado");
   return JSON.parse(linea.slice(linea.indexOf(":") + 1));
 }
+/** Si se corta la señal, la persona vuelve a tocar el botón (hasta 3 veces). Devuelve también si hubo cortes. */
+async function accion(tel, paso, nombre, args) {
+  let cortes = 0;
+  for (;;) {
+    try {
+      const r = await accionUnaVez(tel, paso, nombre, args);
+      return Object.assign(r, { cortes });
+    } catch (e) {
+      if (!e.red || cortes >= 3) throw e;
+      cortes++;
+      resumen.cortes++;
+      await dormir(azar(2000, 6000));
+    }
+  }
+}
 
 // ---------- una persona votando ----------
 let numerosRechazados = 0;
 let frenar = false;
 const esperados = {}; // categoría -> nominado -> votos (con el doble del juez en Joven del Año)
-const resumen = { jueces: 0, votaron: 0, yaVoto: 0, seFueron: 0, tipeoMal: 0, recargas: 0, dobleEnvio: 0 };
+const resumen = { guardadoConCorte: 0, fotosSinBajar: 0, cortes: 0, senal: { buena: 0, regular: 0, mala: 0 }, jueces: 0, votaron: 0, yaVoto: 0, seFueron: 0, tipeoMal: 0, recargas: 0, dobleEnvio: 0 };
 
 async function abrirPagina(tel, quien) {
-  const { r, cuerpo } = await tel.pedir("abrir página", PAGINA);
+  let res;
+  for (let i = 0; ; i++) {
+    try {
+      res = await tel.pedir("abrir página", PAGINA);
+      break;
+    } catch (e) {
+      if (!e.red || i >= 3) throw e;
+      resumen.cortes++;
+      await dormir(azar(2000, 6000)); // recarga
+    }
+  }
+  const { r, cuerpo } = res;
   if (r.status !== 200) return fallo("abrir página", quien, `HTTP ${r.status}`), null;
   if (/Estamos preparando|no pudimos/i.test(cuerpo)) fallo("abrir página", quien, "la página mostró un aviso de error");
   return cuerpo;
 }
 
 async function persona({ id, quien, digitos }) {
-  const tel = celular();
+  const senal = senalAlAzar();
+  resumen.senal[senal]++;
+  const tel = celular(senal);
   try {
     const html = await abrirPagina(tel, quien);
     if (html === null) return;
@@ -131,7 +191,11 @@ async function persona({ id, quien, digitos }) {
 
     // El celular baja las fotos chicas de todas las categorías.
     const fotos = [...new Set(categorias.filter((c) => !c.todos).flatMap((c) => c.nominados.map((x) => x.foto).filter(Boolean)))];
-    await Promise.all(fotos.map((f) => tel.pedir("foto", BASE + f.replace("/jcv-awards/nominados/", "/jcv-awards/nominados/chico/"), { binario: true }).catch((e) => fallo("foto", quien, e.message))));
+    await Promise.all(fotos.map((f) => {
+      const url = BASE + f.replace("/jcv-awards/nominados/", "/jcv-awards/nominados/chico/");
+      // Si una foto no baja, el celular muestra las iniciales: no es error de la web si fue la señal.
+      return tel.pedir("foto", url, { binario: true }).catch((e) => (e.red ? tel.pedir("foto", url, { binario: true }).catch(() => resumen.fotosSinBajar++) : fallo("foto", quien, e.message)));
+    }));
 
     // Recorre las categorías.
     const elecciones = {};
@@ -155,14 +219,17 @@ async function persona({ id, quien, digitos }) {
     const envios = Math.random() < 0.03 ? 2 : 1; // doble toque
     if (envios === 2) resumen.dobleEnvio++;
     const resultados = await Promise.all(Array.from({ length: envios }, () => accion(tel, "enviar votos", "enviarVotos", [elecciones])));
-    const ok = resultados.filter((x) => x.tipo === "ok").length;
-    if (ok !== 1) return fallo("enviar votos", quien, resultados.map((x) => x.mensaje || x.tipo).join(" / "));
+    // Si la señal se cortó justo después de mandar, el voto pudo guardarse igual: al reintentar dice "ya votaste".
+    const guardados = resultados.filter((x) => x.tipo === "ok" || (x.tipo === "ya-voto" && (x.cortes > 0 || envios === 2))).length;
+    if (resultados.some((x) => x.tipo === "ya-voto" && x.cortes > 0)) resumen.guardadoConCorte++;
+    if (resultados.filter((x) => x.tipo === "ok").length > 1) fallo("enviar votos", quien, "¡se guardó dos veces!");
+    if (guardados < 1 || resultados.some((x) => x.tipo === "error")) return fallo("enviar votos", quien, resultados.map((x) => x.mensaje || x.tipo).join(" / "));
     resumen.votaron++;
     for (const [cat, nom] of Object.entries(elecciones)) {
       esperados[cat] ??= {};
       esperados[cat][nom] = (esperados[cat][nom] || 0) + (juez && cat === "joven-del-ano" ? 2 : 1);
     }
-    console.log(`${reloj()}  ✓ ${quien}${juez ? " (juez)" : ""} votó`);
+    console.log(`${reloj()}  ✓ ${quien}${juez ? " (juez)" : ""} votó · señal ${senal}`);
 
     // Algunos vuelven a entrar después de votar: tiene que decir que ya votaron.
     if (Math.random() < 0.05) {
@@ -262,6 +329,7 @@ await v;
 
 console.log(`\n===== Resumen (${reloj()}) =====`);
 console.log(`Votaron: ${resumen.votaron} de ${votantes.length} (${resumen.jueces} jueces) · errores: ${errores.length}`);
+console.log(`Señal: ${resumen.senal.buena} buena, ${resumen.senal.regular} regular, ${resumen.senal.mala} mala · ${resumen.cortes} cortes de señal (la persona volvió a tocar) · ${resumen.guardadoConCorte} votos que se guardaron aunque se cortó la respuesta · ${resumen.fotosSinBajar} fotos que no bajaron`);
 console.log(`Situaciones: ${resumen.tipeoMal} se equivocaron de números, ${resumen.recargas} recargaron, ${resumen.seFueron} se fueron y volvieron, ${resumen.dobleEnvio} tocaron Enviar dos veces, ${resumen.yaVoto} volvieron a entrar y vieron "ya votaste"`);
 console.log(`\nTiempos (ms)            cant   mediana   p95    máx`);
 for (const [paso, xs] of Object.entries(medidas)) {
