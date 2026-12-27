@@ -126,6 +126,7 @@ También se pueden pegar las columnas de la planilla exportada de WhatsApp (nomb
 2. Tecla `F`: pantalla completa. **Espacio** (o flecha derecha, o un clic): avanza. Flecha izquierda: vuelve.
 3. Cada categoría: primero presenta a los nominados (de 5 a 8, en una fila), después el ganador. Si hay empate lo dice.
 4. El porcentaje del ganador se puede ocultar desde el panel (pestaña Resultados).
+5. Desde el 27/12 (decisión de Mauro, con la votación cerrada), en Resultados el botón "Quién" de cada nominado abre la lista de quiénes lo votaron (los jueces, marcados). La página de votación ya no dice que el voto es secreto. Todo se borra con la lista el 03/01.
 
 ## Después (7 días después de la ceremonia)
 

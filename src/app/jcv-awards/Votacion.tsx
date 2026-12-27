@@ -208,7 +208,7 @@ function Entrar({ nombres, contactos, cierre, onEntrar, error, enviando }: Props
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16, paddingTop: 8 }}>
         <Image className="medalla" src="/jcv-awards/medalla.jpg" alt="" width={168} height={168} priority style={{ mixBlendMode: "screen" }} />
         <TituloAwards tamano="clamp(48px, 14.5vw, 66px)" centrado />
-        <p className="lead muted">Elegí a tu favorito en cada categoría. Es un voto por persona y es secreto.</p>
+        <p className="lead muted">Elegí a tu favorito en cada categoría. Es un voto por persona.</p>
         <span className="chip">
           <span className="dot dot--vivo" />
           Votación abierta

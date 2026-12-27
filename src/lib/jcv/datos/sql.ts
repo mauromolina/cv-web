@@ -310,6 +310,16 @@ export function crearDatosSql(ej: Ejecutor): Datos {
       }
       return r;
     },
+    async quienVoto() {
+      const filas = await q(
+        `select e.terna_id, e.nominado_id, v.integrante_id
+         from jcv_elecciones e join jcv_votos v on v.id = e.voto_id
+         where not v.anulado`,
+      );
+      const r: Record<string, Record<string, string[]>> = {};
+      for (const f of filas) ((r[String(f.terna_id)] ??= {})[String(f.nominado_id)] ??= []).push(String(f.integrante_id));
+      return r;
+    },
 
     async registrarEvento(tipo, detalle = "") {
       await q(`insert into jcv_eventos (tipo, detalle) values ($1, $2)`, [tipo, detalle]);

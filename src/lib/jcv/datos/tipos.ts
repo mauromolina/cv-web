@@ -90,6 +90,8 @@ export interface Datos {
   votar(integranteId: string, dispositivo: string, elecciones: Record<string, string>): Promise<"ok" | "ya-voto">;
   anular(integranteId: string): Promise<boolean>;
   resultados(): Promise<Resultados>;
+  /** Quién eligió a cada nominado (categoría → nominado → ids de integrantes), solo votos vigentes. Solo para el panel. */
+  quienVoto(): Promise<Record<string, Record<string, string[]>>>;
 
   registrarEvento(tipo: string, detalle?: string): Promise<void>;
   eventos(): Promise<Evento[]>;

@@ -156,6 +156,15 @@ export const datosArchivo: Datos = {
       if (v) v.anulado = true;
       return !!v;
     }),
+  quienVoto: () =>
+    enCola(async () => {
+      const r: Record<string, Record<string, string[]>> = {};
+      for (const v of (await leer()).votos) {
+        if (v.anulado) continue;
+        for (const [t, n] of Object.entries(v.elecciones)) ((r[t] ??= {})[n] ??= []).push(v.integranteId);
+      }
+      return r;
+    }),
   resultados: () =>
     enCola(async () => {
       const r: Resultados = {};

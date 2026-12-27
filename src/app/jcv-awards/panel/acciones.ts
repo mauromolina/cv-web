@@ -217,17 +217,26 @@ export async function cambiarPorcentaje(mostrar: boolean) {
   cambio();
 }
 
-export type ResultadoCategoria = { id: string; nombre: string; total: number; nominados: { id: string; nombre: string; votos: number }[] };
+export type Votante = { nombre: string; juez: boolean };
+export type ResultadoCategoria = { id: string; nombre: string; total: number; nominados: { id: string; nombre: string; votos: number; votantes: Votante[] }[] };
 
 /** Abre los resultados antes de la ceremonia. Queda registrado. */
 export async function verResultados(): Promise<ResultadoCategoria[]> {
   await exigirPanel();
   const d = datos();
   await d.registrarEvento("resultados-vistos");
-  const [r, integrantes] = await Promise.all([d.resultados(), d.integrantes()]);
+  // Decisión de Mauro (27/12, con la votación ya cerrada): el panel muestra también quién votó a cada nominado.
+  const [r, quien, integrantes] = await Promise.all([d.resultados(), d.quienVoto(), d.integrantes()]);
   cambio();
+  const porId = new Map(integrantes.map((i) => [i.id, i]));
+  const votantesDe = (t: string, n: string): Votante[] =>
+    (quien[t]?.[n] ?? [])
+      .map((id) => ({ nombre: porId.get(id)?.nombre || "(sin nombre)", juez: Boolean(porId.get(id)?.juez) }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   return categoriasDeVotacion(integrantes).map((t) => {
-    const nominados = t.nominados.map((n) => ({ id: n.id, nombre: n.nombre, votos: r[t.id]?.[n.id] ?? 0 })).sort((a, b) => b.votos - a.votos);
+    const nominados = t.nominados
+      .map((n) => ({ id: n.id, nombre: n.nombre, votos: r[t.id]?.[n.id] ?? 0, votantes: votantesDe(t.id, n.id) }))
+      .sort((a, b) => b.votos - a.votos);
     return { id: t.id, nombre: t.nombre, total: nominados.reduce((s, n) => s + n.votos, 0), nominados };
   });
 }

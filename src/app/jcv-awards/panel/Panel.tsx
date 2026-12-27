@@ -247,7 +247,7 @@ export function Panel(props: Props) {
             <h1 className="t-1" style={{ fontSize: "clamp(36px, 6vw, 48px)" }}>
               Así va la votación
             </h1>
-            <p className="small muted">Cierra el {props.cierre}. Ves quién votó, nunca qué votó cada uno.</p>
+            <p className="small muted">Cierra el {props.cierre}. En Resultados, «Quién» muestra quiénes votaron a cada nominado.</p>
           </div>
           <div className="chips" role="group" aria-label="Vista">
             {(
@@ -797,6 +797,54 @@ function Integrantes({ filas, fechaBorrado, cierre, ceremonia }: Props) {
 
 /* ---------------- Resultados ---------------- */
 
+/** Ventana con la lista de quienes votaron a un nominado (decisión de Mauro, 27/12, con la votación cerrada). */
+function QuienVoto({ categoria, nominado, cerrar }: { categoria: string; nominado: ResultadoCategoria["nominados"][number]; cerrar: () => void }) {
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [cerrar]);
+  const jueces = nominado.votantes.filter((v) => v.juez).length;
+  return (
+    <div
+      role="presentation"
+      onClick={cerrar}
+      style={{ position: "fixed", inset: 0, zIndex: 50, display: "grid", placeItems: "center", padding: 16, background: "rgba(5,6,26,0.75)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Quién votó a ${nominado.nombre}`}
+        className="card"
+        onClick={(e) => e.stopPropagation()}
+        style={{ width: "min(440px, 100%)", maxHeight: "80vh", padding: 20, display: "flex", flexDirection: "column", gap: 14, background: "var(--jcv-azul-noche)", boxShadow: "var(--shadow-float)" }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="cap muted">{categoria}</span>
+            <span className="t-3">{nominado.nombre}</span>
+            <span className="small muted">
+              {nominado.votantes.length} {nominado.votantes.length === 1 ? "persona lo votó" : "personas lo votaron"}
+              {jueces > 0 && ` (${jueces} ${jueces === 1 ? "juez" : "jueces"})`} · {nominado.votos} {nominado.votos === 1 ? "punto" : "puntos"}
+            </span>
+          </div>
+          <button type="button" className="btn btn--ghost" onClick={cerrar} autoFocus style={{ color: "var(--ink)" }}>
+            Cerrar
+          </button>
+        </div>
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
+          {nominado.votantes.map((v, i) => (
+            <li key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 2px", borderTop: i ? "1px solid var(--line, rgba(0,0,0,0.08))" : 0, fontSize: 15 }}>
+              <span>{v.nombre}</span>
+              {v.juez && <span className="cap" style={{ color: "var(--accent)" }}>Juez</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 /** Cierre y ceremonia: se cambian acá sin publicar de nuevo (por ejemplo, si se alarga la votación). */
 function FechasQueVen({ cierre, ceremonia }: { cierre: string; ceremonia: string }) {
   const [c, setC] = useState(cierre);
@@ -940,6 +988,7 @@ function Nominados({ vinculos, personas }: { vinculos: Vinculo[]; personas: { id
 function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
   const [resultados, setResultados] = useState<ResultadoCategoria[] | null>(null);
   const [ocupado, iniciar] = useTransition();
+  const [quien, setQuien] = useState<{ categoria: string; nominado: ResultadoCategoria["nominados"][number] } | null>(null);
 
   return (
     <>
@@ -985,10 +1034,22 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
               </div>
               {t.nominados.map((n, k) => (
                 <div key={n.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 15 }}>
                     <span style={{ fontWeight: k === 0 && n.votos > 0 ? 700 : 500 }}>{n.nombre}</span>
-                    <span className="muted tabular">
-                      {n.votos} · {t.total ? Math.round((n.votos / t.total) * 100) : 0}%
+                    <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span className="muted tabular">
+                        {n.votos} · {t.total ? Math.round((n.votos / t.total) * 100) : 0}%
+                      </span>
+                      {n.votantes.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setQuien({ categoria: t.nombre, nominado: n })}
+                          aria-label={`Ver quién votó a ${n.nombre}`}
+                          style={{ border: 0, borderRadius: 999, padding: "4px 10px", background: "var(--surface-raised)", color: "var(--accent)", font: "600 13px var(--text)", cursor: "pointer" }}
+                        >
+                          Quién
+                        </button>
+                      )}
                     </span>
                   </div>
                   <div className="barra">
@@ -1001,6 +1062,7 @@ function Resultados({ mostrarPorcentaje, resultadosVistos }: Props) {
         </div>
         </>
       )}
+      {quien && <QuienVoto categoria={quien.categoria} nominado={quien.nominado} cerrar={() => setQuien(null)} />}
       <PorcentajeRevelacion mostrar={mostrarPorcentaje} />
     </>
   );

@@ -1,4 +1,4 @@
-// Arma la tabla de participación: quién votó, quién falta y a quién revisar. Nunca qué votó cada uno.
+// Arma la tabla de participación: quién votó, quién falta y a quién revisar (qué votó cada uno se ve en Resultados → "Quién").
 import type { Integrante, Voto } from "@/lib/jcv/datos";
 import { ultimos4 } from "@/lib/jcv/telefono";
 import { hora } from "@/lib/jcv/fechas";
